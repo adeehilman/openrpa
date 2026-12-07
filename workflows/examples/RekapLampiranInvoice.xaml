@@ -1,0 +1,110 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="RekapLampiranInvoice"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:oa="clr-namespace:OpenRPA.Activities;assembly=OpenRPA"
+ xmlns:ooa="clr-namespace:OpenRPA.Office.Activities;assembly=OpenRPA.Office"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:sd="clr-namespace:System.Data;assembly=System.Data"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Contoh sequence yang dibuat dengan skill .claude/skills/openrpa:
+    1. Ambil email belum dibaca dari folder Outlook sesuai filter, simpan lampirannya.
+    2. Pindahkan email ke folder "processed" (opsional).
+    3. Baca semua file .xlsx hasil unduhan (sheet pertama, baris pertama = header).
+    4. Gabungkan isinya menjadi satu tabel dan tulis ke file rekap Excel.
+    Belum diuji di Windows. Setelah diimpor: buka dan simpan sekali di designer OpenRPA,
+    pastikan Outlook desktop sedang berjalan untuk user robot.
+    Contoh argumen:
+      mailfolder      robot@perusahaan.co.id\Inbox\Invoice
+      filter          [SenderEmailAddress] = 'vendor@contoh.com'   (kosongkan untuk semua email)
+                      Format Jet, karena UnreadOnly menambahkan " and [Unread]=true".
+                      Pencocokan sebagian (DASL @SQL=... like '%Invoice%') hanya bisa
+                      dengan UnreadOnly="False".
+      outputfolder    C:\Robot\Invoice\Masuk
+      processedfolder robot@perusahaan.co.id\Inbox\Invoice\Selesai
+      reportfile      C:\Robot\Invoice\Rekap.xlsx
+  -->
+  <x:Members>
+    <x:Property Name="mailfolder" Type="InArgument(x:String)" />
+    <x:Property Name="filter" Type="InArgument(x:String)" />
+    <x:Property Name="outputfolder" Type="InArgument(x:String)" />
+    <x:Property Name="processedfolder" Type="InArgument(x:String)" />
+    <x:Property Name="reportfile" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.Office.Activities</x:String>
+      <x:String>OpenRPA.Utilities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.Office</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Rekap lampiran invoice dari Outlook">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="sd:DataTable" Default="[New DataTable(&quot;Rekap&quot;)]" Name="rekap" />
+      <Variable x:TypeArguments="sd:DataSet" Name="isiFile" />
+      <Variable x:TypeArguments="x:Boolean" Name="tersimpan" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="jumlahEmail" />
+    </Sequence.Variables>
+    <ooa:GetMails DisplayName="Ambil email invoice" Folder="[mailfolder]" Filter="[filter]" UnreadOnly="True" MaxResults="100">
+      <ooa:GetMails.Body>
+        <ActivityAction x:TypeArguments="ooa:email">
+          <ActivityAction.Argument>
+            <DelegateInArgument x:TypeArguments="ooa:email" Name="item" />
+          </ActivityAction.Argument>
+          <Sequence DisplayName="Per email">
+            <Assign x:TypeArguments="x:Boolean" DisplayName="Simpan lampiran" To="[tersimpan]" Value="[item.SaveAttachments(outputfolder, True)]" />
+            <Assign x:TypeArguments="x:Int32" DisplayName="Hitung email" To="[jumlahEmail]" Value="[jumlahEmail + 1]" />
+            <If DisplayName="Pindahkan bila folder selesai diisi" Condition="[Not String.IsNullOrEmpty(processedfolder)]">
+              <If.Then>
+                <ooa:MoveMailItem DisplayName="Pindahkan email" Mail="[item]" Folder="[processedfolder]" />
+              </If.Then>
+            </If>
+          </Sequence>
+        </ActivityAction>
+      </ooa:GetMails.Body>
+    </ooa:GetMails>
+    <oa:ForEachOf x:TypeArguments="x:String" DisplayName="Setiap file Excel" Values="[Directory.GetFiles(outputfolder, &quot;*.xlsx&quot;)]">
+      <ActivityAction x:TypeArguments="x:String">
+        <ActivityAction.Argument>
+          <DelegateInArgument x:TypeArguments="x:String" Name="file" />
+        </ActivityAction.Argument>
+        <Sequence DisplayName="Baca dan gabungkan">
+          <ou:ReadExcel DisplayName="Baca file" Filename="[file]" UseHeaderRow="True" DataSet="[isiFile]" />
+          <If DisplayName="Ada sheet?" Condition="[isiFile.Tables.Count &gt; 0]">
+            <If.Then>
+              <InvokeMethod DisplayName="Gabungkan ke rekap" MethodName="Merge">
+                <InvokeMethod.TargetObject>
+                  <InArgument x:TypeArguments="sd:DataTable">[rekap]</InArgument>
+                </InvokeMethod.TargetObject>
+                <InArgument x:TypeArguments="sd:DataTable">[isiFile.Tables(0)]</InArgument>
+              </InvokeMethod>
+            </If.Then>
+          </If>
+        </Sequence>
+      </ActivityAction>
+    </oa:ForEachOf>
+    <ou:WriteExcel DisplayName="Tulis rekap" DataTable="[rekap]" Filename="[reportfile]" includeHeader="True" />
+    <WriteLine DisplayName="Ringkasan" Text="[jumlahEmail.ToString() + &quot; email diproses, &quot; + rekap.Rows.Count.ToString() + &quot; baris direkap&quot;]" />
+  </Sequence>
+</Activity>
