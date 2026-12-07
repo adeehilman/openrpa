@@ -8,9 +8,58 @@ isi form 10 kali (posisi field diacak tiap ronde), lalu catat hasilnya.
 | File | Fungsi |
 | --- | --- |
 | `RPAChallenge.rpaproj` | File project untuk Import di OpenRPA |
-| `RPAChallenge.xaml` | Workflow utama |
+| `RPAChallenge.xaml` | Versi dengan ekstensi browser OpenRPA (`ExecuteScript`) |
+| `RPAChallenge_CDP.xaml` | Versi **tanpa ekstensi**: Chrome, Edge atau Lightpanda lewat Chrome DevTools Protocol |
 
-## Alur
+## Versi tanpa ekstensi (`RPAChallenge_CDP.xaml`)
+
+Dipakai bila ekstensi OpenRPA tidak bisa dipasang (misalnya diblokir Group Policy).
+Workflow ini tetap `ReadExcel` → isi form, tetapi browser dikendalikan dari `InvokeCode`
+(VB) lewat port debugging browser (CDP), bukan lewat ekstensi:
+
+1. Cek `http://127.0.0.1:9222/json/version`. Bila tidak ada yang menjawab dan
+   `browser` = `chrome`/`msedge`, browser dijalankan otomatis dengan
+   `--remote-debugging-port=9222` dan profil terpisah di `%TEMP%` (profil Chrome harian
+   tidak tersentuh; Chrome versi baru memang menolak port debugging pada profil default).
+2. Buka tab baru (`Target.createTarget`), attach, lalu `Page.navigate` ke challenge.
+3. Tunggu tombol Start, tekan, lalu untuk tiap baris Excel jalankan JavaScript pengisi
+   form yang sama (cocokkan label, cadangan `ng-reflect-name`) dan Submit.
+4. Pesan hasil ditulis ke Output. Browser dibiarkan terbuka.
+
+Argumen tambahan:
+
+| Argumen | Default | Keterangan |
+| --- | --- | --- |
+| `browser` | `chrome` | `chrome`, `msedge` atau `lightpanda` |
+| `cdp` | `http://127.0.0.1:9222` | Alamat port debugging |
+
+Hambatan yang mungkin:
+
+- Policy `RemoteDebuggingAllowed = false` di Chrome/Edge memblokir port debugging. Kalau
+  Chrome diblokir, coba `browser = msedge` (policy-nya terpisah), atau Lightpanda.
+- `InvokeCode` butuh assembly `OpenRPA.Script` (bawaan installer OpenRPA).
+
+### Dengan Lightpanda
+
+[Lightpanda](https://github.com/lightpanda-io/browser) adalah browser headless (tanpa
+jendela) yang juga melayani CDP, jadi workflow yang sama bisa memakainya dengan
+`browser = lightpanda`. Catatan:
+
+- Lightpanda tidak menyediakan build Windows native; di Windows jalankan lewat WSL2.
+  Port WSL2 diteruskan ke `127.0.0.1` Windows secara default:
+
+  ```bash
+  ./lightpanda serve --host 127.0.0.1 --port 9222
+  ```
+
+- Workflow tidak menjalankan Lightpanda sendiri; server di atas harus sudah hidup.
+- Headless: prosesnya tidak terlihat, hanya hasil di Output.
+- Dukungan Web API Lightpanda belum selengkap Chrome. Halaman challenge memakai Angular;
+  apakah Angular-nya berjalan penuh di Lightpanda belum bisa dipastikan dari sini.
+- Tidak ada ekstensi yang perlu dipasang di PC, jadi tidak bentrok dengan Group Policy
+  ekstensi browser.
+
+## Alur (versi ekstensi)
 
 1. `ReadExcel` (OpenRPA.Utilities) membaca sheet pertama, baris 1 = header. Excel tidak
    perlu terpasang.

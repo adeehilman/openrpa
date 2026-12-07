@@ -1,0 +1,79 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPAChallenge_CDP"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:osa="clr-namespace:OpenRPA.Script.Activities;assembly=OpenRPA.Script"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:sd="clr-namespace:System.Data;assembly=System.Data"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    RPA Challenge without the OpenRPA browser extension.
+    The browser is driven over the Chrome DevTools Protocol (CDP) from InvokeCode (VB):
+    Chrome, Edge and Lightpanda all serve CDP on a debugging port.
+    Arguments (all optional, lower case):
+      excelfile  default %USERPROFILE%\Downloads\challenge.xlsx
+      url        default https://rpachallenge.azurewebsites.net/
+      browser    chrome (default), msedge, or lightpanda
+      cdp        default http://127.0.0.1:9222
+    chrome/msedge are started automatically with a separate profile in %TEMP% when nothing
+    answers on the port. Lightpanda must already be running (see README.md).
+  -->
+  <x:Members>
+    <x:Property Name="excelfile" Type="InArgument(x:String)" />
+    <x:Property Name="url" Type="InArgument(x:String)" />
+    <x:Property Name="browser" Type="InArgument(x:String)" />
+    <x:Property Name="cdp" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Xml</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.Script</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="RPA Challenge (CDP, no extension)">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="file" Default='[If(String.IsNullOrEmpty(excelfile), Environment.ExpandEnvironmentVariables("%USERPROFILE%\Downloads\challenge.xlsx"), excelfile)]' />
+      <Variable x:TypeArguments="x:String" Name="site" Default='[If(String.IsNullOrEmpty(url), "https://rpachallenge.azurewebsites.net/", url)]' />
+      <Variable x:TypeArguments="sd:DataSet" Name="ds" />
+      <Variable x:TypeArguments="sd:DataTable" Name="dt" />
+      <Variable x:TypeArguments="x:String" Name="message" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="rounds" />
+    </Sequence.Variables>
+    <ou:ReadExcel DisplayName="Read challenge.xlsx" Filename="[file]" UseHeaderRow="True" DataSet="[ds]" />
+    <Assign x:TypeArguments="sd:DataTable" DisplayName="First sheet" To="[dt]" Value="[ds.Tables(0)]" />
+    <osa:InvokeCode DisplayName="Fill the challenge over CDP" Language="VB" PipelineOutput="{x:Null}" Code="' RPA Challenge over the Chrome DevTools Protocol (no browser extension needed).&#10;' Works with Chrome, Edge and Lightpanda: all three serve CDP on a debugging port.&#10;Dim cdpBase As String = If(String.IsNullOrEmpty(cdp), &quot;http://127.0.0.1:9222&quot;, cdp.TrimEnd(&quot;/&quot;c))&#10;Dim exe As String = If(String.IsNullOrEmpty(browser), &quot;chrome&quot;, browser.Trim().ToLower())&#10;If exe = &quot;edge&quot; Then exe = &quot;msedge&quot;&#10;Dim http As New System.Net.WebClient()&#10;http.Proxy = Nothing&#10;http.Encoding = System.Text.Encoding.UTF8&#10;&#10;Dim wsUrl As String = Nothing&#10;Dim getWsUrl As Func(Of String) = Function()&#10;        Try&#10;            Return Newtonsoft.Json.Linq.JObject.Parse(http.DownloadString(cdpBase &amp; &quot;/json/version&quot;)).Value(Of String)(&quot;webSocketDebuggerUrl&quot;)&#10;        Catch ex As Exception&#10;            Return Nothing&#10;        End Try&#10;    End Function&#10;wsUrl = getWsUrl()&#10;If wsUrl Is Nothing Then&#10;    If exe = &quot;lightpanda&quot; Then Throw New Exception(&quot;Lightpanda is not answering at &quot; &amp; cdpBase &amp; &quot;. Start it first: lightpanda serve --host 127.0.0.1 --port 9222&quot;)&#10;    Dim debugPort As String = New Uri(cdpBase).Port.ToString()&#10;    Dim profileDir As String = System.IO.Path.Combine(System.IO.Path.GetTempPath(), &quot;openrpa-cdp-&quot; &amp; exe)&#10;    System.Diagnostics.Process.Start(exe &amp; &quot;.exe&quot;, &quot;--remote-debugging-port=&quot; &amp; debugPort &amp; &quot; --user-data-dir=&quot;&quot;&quot; &amp; profileDir &amp; &quot;&quot;&quot; --no-first-run --no-default-browser-check about:blank&quot;)&#10;    For i As Integer = 1 To 40&#10;        System.Threading.Thread.Sleep(500)&#10;        wsUrl = getWsUrl()&#10;        If wsUrl IsNot Nothing Then Exit For&#10;    Next&#10;    If wsUrl Is Nothing Then Throw New Exception(exe &amp; &quot; did not open its debugging port &quot; &amp; debugPort &amp; &quot;. A Group Policy (RemoteDebuggingAllowed) may block it; try browser = msedge or lightpanda.&quot;)&#10;End If&#10;' Lightpanda reports a ws url with its own host name; keep the host we connected to.&#10;Dim wsUri As New Uri(wsUrl)&#10;Dim baseUri As New Uri(cdpBase)&#10;wsUrl = &quot;ws://&quot; &amp; baseUri.Host &amp; &quot;:&quot; &amp; baseUri.Port.ToString() &amp; wsUri.PathAndQuery&#10;&#10;Dim ws As New System.Net.WebSockets.ClientWebSocket()&#10;ws.ConnectAsync(New Uri(wsUrl), System.Threading.CancellationToken.None).Wait()&#10;Dim msgId As Integer = 0&#10;Dim sessionId As String = Nothing&#10;Dim send As Func(Of String, Newtonsoft.Json.Linq.JObject, Newtonsoft.Json.Linq.JToken) = Function(method As String, params As Newtonsoft.Json.Linq.JObject)&#10;        msgId += 1&#10;        Dim myId As Integer = msgId&#10;        Dim req As New Newtonsoft.Json.Linq.JObject()&#10;        req(&quot;id&quot;) = myId&#10;        req(&quot;method&quot;) = method&#10;        req(&quot;params&quot;) = If(params, New Newtonsoft.Json.Linq.JObject())&#10;        If sessionId IsNot Nothing Then req(&quot;sessionId&quot;) = sessionId&#10;        Dim outBytes As Byte() = System.Text.Encoding.UTF8.GetBytes(req.ToString(Newtonsoft.Json.Formatting.None))&#10;        ws.SendAsync(New ArraySegment(Of Byte)(outBytes), System.Net.WebSockets.WebSocketMessageType.Text, True, System.Threading.CancellationToken.None).Wait()&#10;        Dim buffer(65535) As Byte&#10;        Do&#10;            Dim ms As New System.IO.MemoryStream()&#10;            Dim res As System.Net.WebSockets.WebSocketReceiveResult = Nothing&#10;            Do&#10;                Dim task As System.Threading.Tasks.Task(Of System.Net.WebSockets.WebSocketReceiveResult) = ws.ReceiveAsync(New ArraySegment(Of Byte)(buffer), System.Threading.CancellationToken.None)&#10;                If Not task.Wait(30000) Then Throw New TimeoutException(&quot;No answer from the browser to &quot; &amp; method)&#10;                res = task.Result&#10;                ms.Write(buffer, 0, res.Count)&#10;            Loop Until res.EndOfMessage&#10;            Dim answer As Newtonsoft.Json.Linq.JObject = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(ms.ToArray()))&#10;            If answer(&quot;id&quot;) IsNot Nothing AndAlso answer(&quot;id&quot;).ToObject(Of Integer)() = myId Then&#10;                If answer(&quot;error&quot;) IsNot Nothing Then Throw New Exception(method &amp; &quot; failed: &quot; &amp; answer(&quot;error&quot;).ToString())&#10;                Return answer(&quot;result&quot;)&#10;            End If&#10;        Loop&#10;    End Function&#10;Dim evalJs As Func(Of String, Newtonsoft.Json.Linq.JToken) = Function(js As String)&#10;        Dim p As New Newtonsoft.Json.Linq.JObject()&#10;        p(&quot;expression&quot;) = js&#10;        p(&quot;returnByValue&quot;) = True&#10;        Dim r As Newtonsoft.Json.Linq.JToken = send(&quot;Runtime.evaluate&quot;, p)&#10;        If r(&quot;exceptionDetails&quot;) IsNot Nothing Then Throw New Exception(&quot;JavaScript error: &quot; &amp; r(&quot;exceptionDetails&quot;).ToString())&#10;        Return r(&quot;result&quot;)(&quot;value&quot;)&#10;    End Function&#10;Dim isTrue As Func(Of Newtonsoft.Json.Linq.JToken, Boolean) = Function(t As Newtonsoft.Json.Linq.JToken) t IsNot Nothing AndAlso t.Type = Newtonsoft.Json.Linq.JTokenType.Boolean AndAlso t.ToObject(Of Boolean)()&#10;&#10;Try&#10;    ' New tab with the challenge, then attach to it (flat session).&#10;    Dim tp As New Newtonsoft.Json.Linq.JObject()&#10;    tp(&quot;url&quot;) = &quot;about:blank&quot;&#10;    Dim targetId As String = send(&quot;Target.createTarget&quot;, tp).Value(Of String)(&quot;targetId&quot;)&#10;    Dim ap As New Newtonsoft.Json.Linq.JObject()&#10;    ap(&quot;targetId&quot;) = targetId&#10;    ap(&quot;flatten&quot;) = True&#10;    Dim newSession As String = send(&quot;Target.attachToTarget&quot;, ap).Value(Of String)(&quot;sessionId&quot;)&#10;    sessionId = newSession&#10;    Dim np As New Newtonsoft.Json.Linq.JObject()&#10;    np(&quot;url&quot;) = site&#10;    send.Invoke(&quot;Page.navigate&quot;, np)&#10;&#10;    Dim ready As Boolean = False&#10;    For i As Integer = 1 To 60&#10;        System.Threading.Thread.Sleep(500)&#10;        Try&#10;            If isTrue(evalJs(&quot;document.readyState === 'complete' &amp;&amp; Array.prototype.some.call(document.querySelectorAll('button'), function(b){ return (b.textContent || '').trim().toLowerCase() === 'start'; })&quot;)) Then&#10;                ready = True&#10;                Exit For&#10;            End If&#10;        Catch ex As Exception&#10;            ' page still loading&#10;        End Try&#10;    Next&#10;    If Not ready Then Throw New Exception(&quot;The challenge page did not load (no Start button after 30 s): &quot; &amp; site)&#10;    If Not isTrue(evalJs(&quot;(function(){ var b = Array.prototype.filter.call(document.querySelectorAll('button'), function(x){ return (x.textContent || '').trim().toLowerCase() === 'start'; }); if (b.length) { b[0].click(); return true; } return false; })()&quot;)) Then Throw New Exception(&quot;Start button not found&quot;)&#10;    System.Threading.Thread.Sleep(300)&#10;&#10;    rounds = 0&#10;    For Each dataRow As System.Data.DataRow In dt.Rows&#10;        If dataRow.IsNull(0) OrElse String.IsNullOrWhiteSpace(dataRow(0).ToString()) Then Continue For&#10;        Dim values As New Newtonsoft.Json.Linq.JObject()&#10;        For Each col As System.Data.DataColumn In dt.Columns&#10;            Dim key As New System.Text.StringBuilder()&#10;            For Each ch As Char In col.ColumnName.ToLower()&#10;                If Char.IsLetter(ch) Then key.Append(ch)&#10;            Next&#10;            values(key.ToString()) = dataRow(col).ToString().Trim()&#10;        Next&#10;        Dim filledCount As Newtonsoft.Json.Linq.JToken = evalJs(&quot;(function(d){ d.role = d.roleincompany; d.phone = d.phonenumber; var n = 0; var inputs = document.querySelectorAll('form input'); for (var i = 0; i &lt; inputs.length; i++) { var el = inputs[i]; if (el.type === 'submit') continue; var lab = el.parentElement ? el.parentElement.textContent : ''; var key = (lab || '').toLowerCase().replace(/[^a-z]/g, ''); var alt = (el.getAttribute('ng-reflect-name') || '').toLowerCase().replace(/^label/, ''); var v = d[key]; if (v === undefined) { v = d[alt]; } if (v !== undefined) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); n++; } } var btn = document.querySelector('input[type=submit]'); if (btn) { btn.click(); } return n; })&quot; &amp; &quot;(&quot; &amp; values.ToString(Newtonsoft.Json.Formatting.None) &amp; &quot;)&quot;)&#10;        If filledCount Is Nothing OrElse filledCount.ToObject(Of Integer)() &lt; 7 Then&#10;            Throw New Exception(&quot;Round &quot; &amp; (rounds + 1).ToString() &amp; &quot;: only &quot; &amp; If(filledCount Is Nothing, &quot;0&quot;, filledCount.ToString()) &amp; &quot; of 7 fields filled&quot;)&#10;        End If&#10;        rounds += 1&#10;        System.Threading.Thread.Sleep(200)&#10;    Next&#10;    System.Threading.Thread.Sleep(1000)&#10;    Dim resultText As Newtonsoft.Json.Linq.JToken = evalJs(&quot;(function(){ var m = document.querySelector('.message2') || document.querySelector('.congratulations'); return (m &amp;&amp; m.textContent.trim()) ? m.textContent.trim() : document.body.textContent.replace(/\s+/g, ' ').substring(0, 400); })()&quot;)&#10;    message = If(resultText Is Nothing, &quot;&quot;, resultText.ToString())&#10;Finally&#10;    Try&#10;        ws.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure, &quot;done&quot;, System.Threading.CancellationToken.None).Wait(2000)&#10;    Catch ex As Exception&#10;    End Try&#10;    ws.Dispose()&#10;End Try&#10;">
+      <osa:InvokeCode.namespaces>
+        <x:Array Type="x:String">
+          <x:String>System</x:String>
+          <x:String>System.Collections</x:String>
+          <x:String>System.Collections.Generic</x:String>
+          <x:String>System.Data</x:String>
+          <x:String>System.Linq</x:String>
+          <x:String>Microsoft.VisualBasic</x:String>
+        </x:Array>
+      </osa:InvokeCode.namespaces>
+    </osa:InvokeCode>
+    <WriteLine DisplayName="Log result" Text='[rounds.ToString() + " rounds submitted. " + message]' />
+  </Sequence>
+</Activity>
