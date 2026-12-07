@@ -62,12 +62,13 @@ afterwards: the designer regenerates view state, namespaces and debug symbols, a
 | OpenRPA.Office | `OpenRPA.Office.Activities` |
 | OpenRPA.Utilities | `OpenRPA.Utilities` |
 | OpenRPA.Script | `OpenRPA.Script.Activities` |
-| OpenRPA.WorkItems | `OpenRPA.WorkItems.Activities` |
+| OpenRPA (WorkItems activities) | `OpenRPA.WorkItems` |
 | OpenRPA.Image | `OpenRPA.Image` |
 
 Declare as `xmlns:p="clr-namespace:<CLR namespace>;assembly=<assembly>"` and add the
-assembly to `ReferencesForImplementation`. Re-check the namespace with
-`grep -m1 '^namespace' <Module>/Activities/<Name>.cs` for anything not listed.
+assembly to `ReferencesForImplementation`. Every activity's exact namespace and
+assembly is in [activities.md](activities.md); `scripts/validate_xaml.py` rejects a
+wrong one and names the right one.
 
 ## Expressions and scopes
 
@@ -77,6 +78,17 @@ assembly to `ReferencesForImplementation`. Re-check the namespace with
   `ActivityAction` whose `DelegateInArgument` is the current item. In current code the
   default names are `item` for GetElement and GetMails and `row` for ForEachDataRow
   (older workflows may use `item` there too: use whatever name the file declares).
+- An activity with a XAML content property (`GetElement`, `ForEachDataRow`) takes its
+  `ActivityAction` as a direct child. One without it (`GetMails`) needs a property
+  element: `<ooa:GetMails.Body><ActivityAction x:TypeArguments="ooa:email">...`.
+  The validator checks this.
+- Workflow arguments are declared in `<x:Members>` as
+  `<x:Property Name="reportfile" Type="InArgument(x:String)" />`. Use lower-case names:
+  arguments given on the `OpenRPA.exe` command line are lower-cased.
+- A string argument whose literal value starts with `[` is read as an expression.
+  Write such literals as VB strings, e.g. SAP `Parameters="[&quot;[0]&quot;]"`.
+- Multi-line literals in attributes (InvokeCode `Code`) need `&#xA;` for line breaks;
+  plain newlines inside an attribute are turned into spaces by the XML parser.
 - Generic activities need `x:TypeArguments`, e.g.
   `<ooa:WriteCell x:TypeArguments="x:String" ...>`.
 - Unused arguments are written as `="{x:Null}"` by the designer; omitting them is fine.

@@ -1,0 +1,2140 @@
+{
+ "OpenRPA.Activities|OpenRPA": {
+  "Break": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName"
+   ],
+   "source": "OpenRPA/Activities/Break.cs"
+  },
+  "BreakableDoWhile": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "Condition",
+    "DisplayName",
+    "Variables"
+   ],
+   "source": "OpenRPA/Activities/BreakableDoWhile .cs"
+  },
+  "BreakableWhile": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "Condition",
+    "DisplayName",
+    "Variables"
+   ],
+   "source": "OpenRPA/Activities/BreakableWhile.cs"
+  },
+  "ClickElement": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnimateMouse",
+    "Button",
+    "DisplayName",
+    "DoubleClick",
+    "Element",
+    "Focus",
+    "KeyModifiers",
+    "OffsetX",
+    "OffsetY",
+    "PostWait",
+    "VirtualClick"
+   ],
+   "source": "OpenRPA/Activities/ClickElement.cs"
+  },
+  "CloseApplication": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Force",
+    "Selector",
+    "Timeout"
+   ],
+   "source": "OpenRPA/Activities/CloseApplication.cs"
+  },
+  "CommentOut": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName"
+   ],
+   "source": "OpenRPA/Activities/CommentOut.cs"
+  },
+  "Continue": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName"
+   ],
+   "source": "OpenRPA/Activities/Continue.cs"
+  },
+  "CopyClipboard": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "ImageResult",
+    "SendCtrlC",
+    "StringResult"
+   ],
+   "source": "OpenRPA/Activities/CopyClipboard.cs"
+  },
+  "Detector": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Event",
+    "detector"
+   ],
+   "source": "OpenRPA/Activities/Detector.cs"
+  },
+  "FocusElement": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Element",
+    "PostWait"
+   ],
+   "source": "OpenRPA/Activities/FocusElement.cs"
+  },
+  "ForEachDataRow": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DataTable",
+    "DataView",
+    "DisplayName",
+    "Variables"
+   ],
+   "source": "OpenRPA/Activities/ForEachDataRow.cs"
+  },
+  "ForEachOf": {
+   "content_property": "Body",
+   "generic": true,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Values",
+    "Variables"
+   ],
+   "source": "OpenRPA/Activities/ForEachOf.cs"
+  },
+  "GetWorkflowInstance": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "DisplayName",
+    "Result",
+    "Results"
+   ],
+   "source": "OpenRPA/Activities/GetWorkflowInstance.cs"
+  },
+  "HighlightElement": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Blocking",
+    "DisplayName",
+    "Duration",
+    "Element",
+    "Result"
+   ],
+   "source": "OpenRPA/Activities/HighlightElement.cs"
+  },
+  "InsertClipboard": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "IgnoreErrors",
+    "Image",
+    "Text"
+   ],
+   "source": "OpenRPA/Activities/InsertClipboard.cs"
+  },
+  "InvokeOpenFlow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "DisplayName",
+    "Expiration",
+    "WaitForCompleted",
+    "workflow"
+   ],
+   "source": "OpenRPA/Activities/InvokeOpenFlow.cs"
+  },
+  "InvokeOpenRPA": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "DisplayName",
+    "KillIfRunning",
+    "WaitForCompleted",
+    "workflow"
+   ],
+   "source": "OpenRPA/Activities/InvokeOpenRPA.cs"
+  },
+  "InvokeRemoteOpenRPA": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "DisplayName",
+    "Expiration",
+    "KillIfRunning",
+    "WaitForCompleted",
+    "target",
+    "workflow"
+   ],
+   "source": "OpenRPA/Activities/InvokeRemoteOpenRPA.cs"
+  },
+  "MoveElement": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnimateMove",
+    "DisplayName",
+    "Element",
+    "Height",
+    "Screen",
+    "Width",
+    "WindowState",
+    "X",
+    "Y"
+   ],
+   "source": "OpenRPA/Activities/MoveElement.cs"
+  },
+  "MoveMouse": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnimateMouse",
+    "Button",
+    "DisplayName",
+    "Element",
+    "OffsetX",
+    "OffsetY",
+    "PostWait"
+   ],
+   "source": "OpenRPA/Activities/MoveMouse.cs"
+  },
+  "OpenApplication": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "AnimateMove",
+    "Body",
+    "CheckRunning",
+    "DisplayName",
+    "Height",
+    "Result",
+    "Screen",
+    "Selector",
+    "Timeout",
+    "Variables",
+    "Width",
+    "X",
+    "Y"
+   ],
+   "source": "OpenRPA/Activities/OpenApplication.cs"
+  },
+  "ShowBalloonTip": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Duration",
+    "Message",
+    "NotificationType",
+    "Title"
+   ],
+   "source": "OpenRPA/Activities/ShowBalloonTip.cs"
+  },
+  "StopOpenRPA": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "KillAll",
+    "KillSelf",
+    "Result",
+    "workflow"
+   ],
+   "source": "OpenRPA/Activities/StopOpenRPA.cs"
+  },
+  "TypeText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ClickDelay",
+    "DisplayName",
+    "Text",
+    "keysdown"
+   ],
+   "source": "OpenRPA/Activities/TypeText.cs"
+  }
+ },
+ "OpenRPA.AviRecorder.Activities|OpenRPA.AviRecorder": {
+  "PlayRecording": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename"
+   ],
+   "source": "OpenRPA.AviRecorder/Activities/PlayRecording.cs"
+  },
+  "StartRecording": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Codec",
+    "DisplayName",
+    "Folder",
+    "Quality"
+   ],
+   "source": "OpenRPA.AviRecorder/Activities/StartRecording.cs"
+  },
+  "StopRecording": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename"
+   ],
+   "source": "OpenRPA.AviRecorder/Activities/StopRecording.cs"
+  }
+ },
+ "OpenRPA.Database|OpenRPA.Database": {
+  "DatabaseScope": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "ConnectionString",
+    "DataProvider",
+    "DataSource",
+    "DisplayName",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.Database/Activities/DatabaseScope.cs"
+  },
+  "ExecuteNonQuery": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "CommandTimeout",
+    "CommandType",
+    "DisplayName",
+    "Query",
+    "Result"
+   ],
+   "source": "OpenRPA.Database/Activities/ExecuteNonQuery.cs"
+  },
+  "ExecuteQuery": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "CommandTimeout",
+    "CommandType",
+    "DataTable",
+    "DisplayName",
+    "Query"
+   ],
+   "source": "OpenRPA.Database/Activities/ExecuteQuery.cs"
+  },
+  "ExecuteScalar": {
+   "content_property": null,
+   "generic": true,
+   "properties": [
+    "CommandTimeout",
+    "CommandType",
+    "DisplayName",
+    "Query",
+    "Result"
+   ],
+   "source": "OpenRPA.Database/Activities/ExecuteScalar.cs"
+  },
+  "UpdateFromDataTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName",
+    "Result",
+    "TableName"
+   ],
+   "source": "OpenRPA.Database/Activities/UpdateFromDataTable.cs"
+  }
+ },
+ "OpenRPA.Elis.Rossum|OpenRPA.Elis.Rossum": {
+  "Auth": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Password",
+    "Result",
+    "Username"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/Auth.cs"
+  },
+  "ExportFileData": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Fileurl",
+    "Key",
+    "Queue",
+    "Result"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/ExportFileData.cs"
+  },
+  "GetFileStatus": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Fileurl",
+    "Key",
+    "Result"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/GetFileStatus.cs"
+  },
+  "GetQueues": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Key",
+    "Results"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/GetQueues.cs"
+  },
+  "UploadFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "Key",
+    "Queue",
+    "Result"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/UploadFile.cs"
+  },
+  "WaitForFileStatus": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Fileurl",
+    "Key",
+    "Result",
+    "Status",
+    "Timeout"
+   ],
+   "source": "OpenRPA.Elis.Rossum/Activities/WaitForFileStatus.cs"
+  }
+ },
+ "OpenRPA.Forms.Activities|OpenRPA.Forms": {
+  "InvokeForm": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "DisplayName",
+    "EnableSkin",
+    "Form",
+    "Result"
+   ],
+   "source": "OpenRPA.Forms/Activities/InvokeForm.cs"
+  },
+  "ShowNotification": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Message",
+    "NotificationType"
+   ],
+   "source": "OpenRPA.Forms/Activities/ShowNotification.cs"
+  }
+ },
+ "OpenRPA.IE|OpenRPA.IE": {
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Elements",
+    "From",
+    "Image",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Selector",
+    "Timeout",
+    "Variables",
+    "WaitForReady"
+   ],
+   "source": "OpenRPA.IE/Activities/GetElement.cs"
+  },
+  "OpenURL": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "FocusBrowser",
+    "Url"
+   ],
+   "source": "OpenRPA.IE/Activities/OpenURL.cs"
+  }
+ },
+ "OpenRPA.Image|OpenRPA.Image": {
+  "GetColor": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Element",
+    "OffsetX",
+    "OffsetY",
+    "Result"
+   ],
+   "source": "OpenRPA.Image/Activities/GetColor.cs"
+  },
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "CompareGray",
+    "DisplayName",
+    "Elements",
+    "From",
+    "Image",
+    "Limit",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Processname",
+    "Threshold",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.Image/Activities/GetElement.cs"
+  },
+  "GetImage": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Element",
+    "FailOnNotFound",
+    "Height",
+    "OffsetX",
+    "OffsetY",
+    "Result",
+    "Variables",
+    "Width"
+   ],
+   "source": "OpenRPA.Image/Activities/GetImage.cs"
+  },
+  "GetText": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "CaseSensitive",
+    "DisplayName",
+    "Element",
+    "Result",
+    "Variables",
+    "WordLimit"
+   ],
+   "source": "OpenRPA.Image/Activities/GetText.cs"
+  },
+  "LoadFromFile": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Filename",
+    "Result",
+    "Variables"
+   ],
+   "source": "OpenRPA.Image/Activities/LoadFromFile.cs"
+  },
+  "PrintWindow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Result",
+    "WindowName"
+   ],
+   "source": "OpenRPA.Image/Activities/PrintWindow.cs"
+  },
+  "TakeScreenshot": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Element",
+    "Height",
+    "Result",
+    "Variables",
+    "Width",
+    "X",
+    "Y"
+   ],
+   "source": "OpenRPA.Image/Activities/TakeScreenshot.cs"
+  }
+ },
+ "OpenRPA.Java|OpenRPA.Java": {
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Elements",
+    "From",
+    "Image",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Selector",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.Java/Activities/GetElement.cs"
+  }
+ },
+ "OpenRPA.MSSpeech|OpenRPA.MSSpeech": {
+  "Speak": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Async",
+    "DisplayName",
+    "Rate",
+    "Text",
+    "Voice",
+    "Volume"
+   ],
+   "source": "OpenRPA.MSSpeech/Activities/Speak.cs"
+  }
+ },
+ "OpenRPA.NM|OpenRPA.NM": {
+  "CloseTab": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "CloseAll",
+    "DisplayName"
+   ],
+   "source": "OpenRPA.NM/Activities/CloseTab.cs"
+  },
+  "ExecuteScript": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "DisplayName",
+    "FrameId",
+    "Result",
+    "Results",
+    "Script"
+   ],
+   "source": "OpenRPA.NM/Activities/ExecuteScript.cs"
+  },
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Elements",
+    "From",
+    "Image",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Selector",
+    "Timeout",
+    "Variables",
+    "WaitForReady"
+   ],
+   "source": "OpenRPA.NM/Activities/GetElement.cs"
+  },
+  "GetTab": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "DisplayName",
+    "Result",
+    "Results"
+   ],
+   "source": "OpenRPA.NM/Activities/GetTab.cs"
+  },
+  "GetTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "Cellsxpath",
+    "Cellxpath",
+    "DisplayName",
+    "HeaderRowIndex",
+    "Headerrowsxpath",
+    "Headerrowxpath",
+    "Result",
+    "Rowsxpath",
+    "SkipTypeCheck",
+    "xPath"
+   ],
+   "source": "OpenRPA.NM/Activities/GetTable.cs"
+  },
+  "OpenURL": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Browser",
+    "DisplayName",
+    "NewTab",
+    "Url",
+    "UserDataFolderMode",
+    "UserDataFolderPath"
+   ],
+   "source": "OpenRPA.NM/Activities/OpenURL.cs"
+  },
+  "WaitForDownload": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Event",
+    "Timeout"
+   ],
+   "source": "OpenRPA.NM/Activities/WaitForDownload.cs"
+  }
+ },
+ "OpenRPA.Office.Activities|OpenRPA.Office": {
+  "AddParagraph": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "Index",
+    "Text"
+   ],
+   "source": "OpenRPA.Office/Activities/AddParagraph.cs"
+  },
+  "ClearRange": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "Cells",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ClearRange.cs"
+  },
+  "CloseDocument": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "SaveChanges"
+   ],
+   "source": "OpenRPA.Office/Activities/CloseDocument.cs"
+  },
+  "CloseWorkbook": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "RemoveReadPassword",
+    "RemoveWritePassword",
+    "SaveChanges",
+    "Workbook",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/CloseWorkbook.cs"
+  },
+  "ExcelActivity": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ExcelActivity.cs"
+  },
+  "ExcelActivityOf": {
+   "content_property": null,
+   "generic": true,
+   "properties": [
+    "Application",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "Result",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ExcelActivity.cs"
+  },
+  "ExportDocument": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Document",
+    "Filename",
+    "ReadPassword",
+    "RemoveReadPassword",
+    "RemoveWritePassword",
+    "SaveChanges",
+    "Type",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ExportDocument.cs"
+  },
+  "ExportWorkbook": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "RemoveReadPassword",
+    "RemoveWritePassword",
+    "SaveChanges",
+    "Type",
+    "Workbook",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ExportWorkbook.cs"
+  },
+  "GetMails": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Emails",
+    "Filter",
+    "Folder",
+    "MaxResults",
+    "UnreadOnly",
+    "Variables"
+   ],
+   "source": "OpenRPA.Office/Activities/GetMails.cs"
+  },
+  "GetParagraph": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Body",
+    "Count",
+    "DisplayName",
+    "Filename",
+    "Index",
+    "MaxResults",
+    "Text",
+    "Variables"
+   ],
+   "source": "OpenRPA.Office/Activities/GetParagraph.cs"
+  },
+  "GetSelectedRange": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "ColumnAbsolute",
+    "DisplayName",
+    "External",
+    "Filename",
+    "Range",
+    "ReadPassword",
+    "RowAbsolute",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/GetSelectedRange.cs"
+  },
+  "InsertRange": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "Cell",
+    "Count",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "SheetPassword",
+    "ShiftRight",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/InsertRange.cs"
+  },
+  "MoveMailItem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Folder",
+    "Mail"
+   ],
+   "source": "OpenRPA.Office/Activities/MoveMailItem.cs"
+  },
+  "NewMailItem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Account",
+    "Attachments",
+    "BCC",
+    "Body",
+    "CC",
+    "DisplayName",
+    "EMail",
+    "HTMLBody",
+    "Subject",
+    "To",
+    "UIAction"
+   ],
+   "source": "OpenRPA.Office/Activities/NewMailItem.cs"
+  },
+  "ProtectWorksheet": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AllowDeletingColumns",
+    "AllowDeletingRows",
+    "AllowFiltering",
+    "AllowFormattingCells",
+    "AllowFormattingColumns",
+    "AllowFormattingRows",
+    "AllowInsertingColumns",
+    "AllowInsertingHyperlinks",
+    "AllowInsertingRows",
+    "AllowSorting",
+    "AllowUsingPivotTables",
+    "Application",
+    "Contents",
+    "DisplayName",
+    "DrawingObjects",
+    "Filename",
+    "ReadPassword",
+    "Scenarios",
+    "SheetPassword",
+    "UserInterfaceOnly",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ProtectWorksheet.cs"
+  },
+  "ReadCell": {
+   "content_property": null,
+   "generic": true,
+   "properties": [
+    "Application",
+    "Cell",
+    "DisplayName",
+    "Filename",
+    "Formula",
+    "Range",
+    "ReadPassword",
+    "Result",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/ReadCell.cs"
+  },
+  "ReadRange": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "Cells",
+    "ClearFormats",
+    "DataTable",
+    "DisplayName",
+    "Filename",
+    "GuessColumnType",
+    "IgnoreEmptyRows",
+    "ReadPassword",
+    "SheetPassword",
+    "UseHeaderRow",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword",
+    "lastUsedColumn",
+    "lastUsedRow"
+   ],
+   "source": "OpenRPA.Office/Activities/ReadRange.cs"
+  },
+  "ReplyMailItem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Attachments",
+    "BCC",
+    "Body",
+    "CC",
+    "DisplayName",
+    "EMail",
+    "Email",
+    "HTMLBody",
+    "ReplyAction",
+    "Subject",
+    "To",
+    "UIAction"
+   ],
+   "source": "OpenRPA.Office/Activities/ReplyMailItem.cs"
+  },
+  "RunExcelMacro": {
+   "content_property": null,
+   "generic": true,
+   "properties": [
+    "Application",
+    "DisplayName",
+    "Filename",
+    "Name",
+    "Parameters",
+    "ReadPassword",
+    "Result",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/RunExcelMacro.cs"
+  },
+  "RunSlideShow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AdvanceTime",
+    "CloseAtEnd",
+    "DisplayName",
+    "EndingSlide",
+    "Filename",
+    "KioskMode",
+    "StartingSlide"
+   ],
+   "source": "OpenRPA.Office/Activities/RunSlideShow.cs"
+  },
+  "SaveMailItem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "EMail",
+    "Filename",
+    "Folder",
+    "Type"
+   ],
+   "source": "OpenRPA.Office/Activities/SaveMailItem.cs"
+  },
+  "SetParagraph": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "Index",
+    "Text"
+   ],
+   "source": "OpenRPA.Office/Activities/SetParagraph.cs"
+  },
+  "UnprotectWorksheet": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "SheetPassword",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/UnprotectWorksheet.cs"
+  },
+  "WriteCell": {
+   "content_property": null,
+   "generic": true,
+   "properties": [
+    "Application",
+    "Cell",
+    "DisplayName",
+    "Filename",
+    "Formula",
+    "ReadPassword",
+    "Result",
+    "SheetPassword",
+    "Value",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/WriteCell.cs"
+  },
+  "WriteRange": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Application",
+    "Cells",
+    "DataTable",
+    "DisplayName",
+    "Filename",
+    "ReadPassword",
+    "SheetPassword",
+    "UseHeaderRow",
+    "Visible",
+    "Workbook",
+    "Worksheet",
+    "WritePassword"
+   ],
+   "source": "OpenRPA.Office/Activities/WriteRange.cs"
+  }
+ },
+ "OpenRPA.OpenFlowDB|OpenRPA.OpenFlowDB": {
+  "AssignOpenFlow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "InitialRun",
+    "WaitForCompleted",
+    "targetid",
+    "workflowid"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/AssignOpenFlow.cs"
+  },
+  "Count": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DisplayName",
+    "QueryString",
+    "Result"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/Count.cs"
+  },
+  "DeleteFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "IgnoreErrors",
+    "Result",
+    "_id"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/DeleteFile.cs"
+  },
+  "DeleteOne": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DisplayName",
+    "IgnoreErrors",
+    "Item",
+    "Result",
+    "_id"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/DeleteOne.cs"
+  },
+  "GetCredentials": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Name",
+    "Password",
+    "Result",
+    "UnsecurePassword",
+    "Username"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/GetCredentials.cs"
+  },
+  "GetFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "IgnorePath",
+    "LocalPath",
+    "Result",
+    "_id"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/GetFile.cs"
+  },
+  "GrantPermission": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Delete",
+    "DisplayName",
+    "EntityId",
+    "Item",
+    "Name",
+    "Read",
+    "Result",
+    "Update"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/GrantPermission.cs"
+  },
+  "InsertOne": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DisplayName",
+    "EncryptFields",
+    "IgnoreErrors",
+    "Item",
+    "Result",
+    "Type"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/InsertOne.cs"
+  },
+  "InsertOrUpdateMany": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DisplayName",
+    "EncryptFields",
+    "IgnoreErrors",
+    "Items",
+    "Result",
+    "SkipResult",
+    "Type",
+    "Uniqueness"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/InsertOrUpdateMany.cs"
+  },
+  "InsertOrUpdateOne": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DisplayName",
+    "EncryptFields",
+    "IgnoreErrors",
+    "Item",
+    "Result",
+    "Type",
+    "Uniqeness",
+    "Uniqueness"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/InsertOrUpdateOne.cs"
+  },
+  "Query": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DataTable",
+    "DisplayName",
+    "IgnoreErrors",
+    "Orderby",
+    "Projection",
+    "QueryString",
+    "Result",
+    "Skip",
+    "Top"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/Query.cs"
+  },
+  "RemovePermission": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "EntityId",
+    "Item",
+    "Name",
+    "Result"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/RemovePermission.cs"
+  },
+  "SaveFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filename",
+    "Path",
+    "Result"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/SaveFile.cs"
+  },
+  "SetCredentials": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Name",
+    "Password",
+    "Result",
+    "Username"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/SetCredentials.cs"
+  },
+  "UpdateFromDataTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Collection",
+    "DataTable",
+    "DisplayName",
+    "EncryptFields",
+    "Result",
+    "Type",
+    "Uniqueness"
+   ],
+   "source": "OpenRPA.OpenFlowDB/Activities/UpdateFromDataTable.cs"
+  }
+ },
+ "OpenRPA.SAP|OpenRPA.SAP": {
+  "ExecuteTransaction": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Path",
+    "SystemName",
+    "TransactionCode"
+   ],
+   "source": "OpenRPA.SAP/Activities/ExecuteTransaction.cs"
+  },
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Elements",
+    "FlatternGuiTree",
+    "From",
+    "Image",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Selector",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.SAP/Activities/GetElement.cs"
+  },
+  "GetProperty": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ActionName",
+    "DisplayName",
+    "Path",
+    "Result",
+    "SystemName"
+   ],
+   "source": "OpenRPA.SAP/Activities/GetProperty.cs"
+  },
+  "InvokeMethod": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ActionName",
+    "DisplayName",
+    "Image",
+    "Parameters",
+    "Path",
+    "Result",
+    "StatusBarText",
+    "SystemName"
+   ],
+   "source": "OpenRPA.SAP/Activities/InvokeMethod.cs"
+  },
+  "Login": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Client",
+    "DisplayName",
+    "Host",
+    "Language",
+    "Password",
+    "SystemName",
+    "Username"
+   ],
+   "source": "OpenRPA.SAP/Activities/Login.cs"
+  },
+  "SetProperty": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ActionName",
+    "DisplayName",
+    "Image",
+    "Parameters",
+    "Path",
+    "StatusBarText",
+    "SystemName",
+    "message",
+    "tooltip"
+   ],
+   "source": "OpenRPA.SAP/Activities/SetProperty.cs"
+  }
+ },
+ "OpenRPA.Script.Activities|OpenRPA.Script": {
+  "InvokeCode": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "Code",
+    "DisplayName",
+    "Language",
+    "PipelineOutput",
+    "namespaces"
+   ],
+   "source": "OpenRPA.Script/Activities/InvokeCode.cs"
+  }
+ },
+ "OpenRPA.Script|OpenRPA.Script": {
+  "PipInstall": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Force",
+    "Modules"
+   ],
+   "source": "OpenRPA.Script/Activities/PipInstall.cs"
+  }
+ },
+ "OpenRPA.TerminalEmulator|OpenRPA.TerminalEmulator": {
+  "GetText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Field",
+    "Result",
+    "String",
+    "Timeout",
+    "WaitForKeyboard"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/GetText.cs"
+  },
+  "GetTextAt": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Column",
+    "DisplayName",
+    "Length",
+    "Result",
+    "Row",
+    "Timeout",
+    "WaitForKeyboard"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/GetTextAt.cs"
+  },
+  "SendKey": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Key",
+    "Timeout",
+    "WaitForKeyboard"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/SendKey.cs"
+  },
+  "SendText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Text",
+    "Timeout",
+    "WaitForKeyboard"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/SendText.cs"
+  },
+  "SetText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Field",
+    "Text",
+    "Timeout",
+    "WaitForKeyboard"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/SetText.cs"
+  },
+  "TerminalSession": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "HideUI",
+    "Hostname",
+    "Port",
+    "TermType",
+    "Timeout",
+    "UseSSL",
+    "Variables"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/TerminalSession.cs"
+  },
+  "WaitForText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Found",
+    "Text",
+    "Throw",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.TerminalEmulator/Activities/WaitForText.cs"
+  }
+ },
+ "OpenRPA.Utilities|OpenRPA.Utilities": {
+  "AddDataColumn": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AllowDBNull",
+    "AutoIncrement",
+    "ColumnName",
+    "DataTable",
+    "DefaultValue",
+    "DisplayName",
+    "MaxLength",
+    "TargetType",
+    "Unique"
+   ],
+   "source": "OpenRPA.Utilities/Activities/AddDataColumn.cs"
+  },
+  "AddDataRow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName",
+    "RowData"
+   ],
+   "source": "OpenRPA.Utilities/Activities/AddDataRow.cs"
+  },
+  "CompressArchive": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "CompressionLevel",
+    "DisplayName",
+    "Encoding",
+    "Filename",
+    "IncludeBaseDirectory",
+    "Overwrite",
+    "Path"
+   ],
+   "source": "OpenRPA.Utilities/Activities/CompressArchive.cs"
+  },
+  "CreateDataTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ColumnNames",
+    "DataTable",
+    "DisplayName"
+   ],
+   "source": "OpenRPA.Utilities/Activities/CreateDataTable.cs"
+  },
+  "DeleteAllRows": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName"
+   ],
+   "source": "OpenRPA.Utilities/Activities/DeleteAllRows.cs"
+  },
+  "DeleteRow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Row"
+   ],
+   "source": "OpenRPA.Utilities/Activities/DeleteRow.cs"
+  },
+  "DownloadFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "IgnoreSecurity",
+    "LocalPath",
+    "Overwrite",
+    "Password",
+    "Result",
+    "URL",
+    "Username"
+   ],
+   "source": "OpenRPA.Utilities/Activities/DownloadFile.cs"
+  },
+  "ExpandArchive": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Encoding",
+    "Filename",
+    "Overwrite",
+    "Path"
+   ],
+   "source": "OpenRPA.Utilities/Activities/ExpandArchive.cs"
+  },
+  "GetCredentials": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Name",
+    "Password",
+    "UnsecurePassword",
+    "Username"
+   ],
+   "source": "OpenRPA.Utilities/Activities/GetCredentials.cs"
+  },
+  "JArrayToDataTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName",
+    "JArray"
+   ],
+   "source": "OpenRPA.Utilities/Activities/JArrayToDataTable.cs"
+  },
+  "KillProcess": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AllSessions",
+    "DisplayName",
+    "ProcessName"
+   ],
+   "source": "OpenRPA.Utilities/Activities/KillProcess.cs"
+  },
+  "Match": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Compiled",
+    "CultureInvariant",
+    "DisplayName",
+    "ECMAScript",
+    "ExplicitCapture",
+    "IgnoreCase",
+    "IgnorePatternWhitespace",
+    "Input",
+    "Multiline",
+    "Pattern",
+    "Result",
+    "RightToLeft",
+    "Singleline"
+   ],
+   "source": "OpenRPA.Utilities/Activities/Match.cs"
+  },
+  "Matches": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "Compiled",
+    "CultureInvariant",
+    "DisplayName",
+    "ECMAScript",
+    "ExplicitCapture",
+    "IgnoreCase",
+    "IgnorePatternWhitespace",
+    "Input",
+    "Multiline",
+    "Pattern",
+    "Results",
+    "RightToLeft",
+    "Singleline",
+    "Variables"
+   ],
+   "source": "OpenRPA.Utilities/Activities/Matches.cs"
+  },
+  "ReadCSV": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "Delimeter",
+    "DisplayName",
+    "Filename",
+    "UseHeaderRow"
+   ],
+   "source": "OpenRPA.Utilities/Activities/ReadCSV.cs"
+  },
+  "ReadExcel": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataSet",
+    "DisplayName",
+    "Filename",
+    "UseHeaderRow"
+   ],
+   "source": "OpenRPA.Utilities/Activities/ReadExcel.cs"
+  },
+  "ReadJSON": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName",
+    "Filename"
+   ],
+   "source": "OpenRPA.Utilities/Activities/ReadJSON.cs"
+  },
+  "ReadPDF": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AllText",
+    "DisplayName",
+    "Filename",
+    "Password",
+    "Result"
+   ],
+   "source": "OpenRPA.Utilities/Activities/ReadPDF.cs"
+  },
+  "Replace": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Compiled",
+    "CultureInvariant",
+    "DisplayName",
+    "ECMAScript",
+    "ExplicitCapture",
+    "IgnoreCase",
+    "IgnorePatternWhitespace",
+    "Input",
+    "Multiline",
+    "Pattern",
+    "Replacement",
+    "Result",
+    "RightToLeft",
+    "Singleline"
+   ],
+   "source": "OpenRPA.Utilities/Activities/Replace.cs"
+  },
+  "SelectFile": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "CheckFileExists",
+    "CheckPathExists",
+    "DefaultExt",
+    "DisplayName",
+    "FileName",
+    "FileNames",
+    "Filter",
+    "FilterIndex",
+    "InitialDirectory",
+    "IsSaveAs",
+    "Multiselect",
+    "Title"
+   ],
+   "source": "OpenRPA.Utilities/Activities/SelectFile.cs"
+  },
+  "SelectFolder": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Folder",
+    "RootFolder",
+    "ShowNewFolderButton"
+   ],
+   "source": "OpenRPA.Utilities/Activities/SelectFolder.cs"
+  },
+  "SetAllRowsState": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "DisplayName",
+    "RowState"
+   ],
+   "source": "OpenRPA.Utilities/Activities/SetAllRowsState.cs"
+  },
+  "SetAutoLogin": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AutoLogonCount",
+    "DisplayName",
+    "Password",
+    "UnsecurePassword",
+    "Username"
+   ],
+   "source": "OpenRPA.Utilities/Activities/SetAutoLogin.cs"
+  },
+  "SetCredentials": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Name",
+    "Password",
+    "UnsecurePassword",
+    "Username"
+   ],
+   "source": "OpenRPA.Utilities/Activities/SetCredentials.cs"
+  },
+  "StartProcess": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Arguments",
+    "DisplayName",
+    "Filename",
+    "WaitForExit",
+    "WaitForExitTimeout",
+    "WorkingDirectory"
+   ],
+   "source": "OpenRPA.Utilities/Activities/StartProcess.cs"
+  },
+  "WriteCSV": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataTable",
+    "Delimeter",
+    "DisplayName",
+    "Filename",
+    "IncludeHeader"
+   ],
+   "source": "OpenRPA.Utilities/Activities/WriteCSV.cs"
+  },
+  "WriteExcel": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DataSet",
+    "DataTable",
+    "DisplayName",
+    "Filename",
+    "Theme",
+    "includeHeader"
+   ],
+   "source": "OpenRPA.Utilities/Activities/WriteExcel.cs"
+  }
+ },
+ "OpenRPA.Windows|OpenRPA.Windows": {
+  "CloseWindow": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Element",
+    "IgnoreErrors"
+   ],
+   "source": "OpenRPA.Windows/Activities/CloseWindow.cs"
+  },
+  "GetElement": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "ClearCache",
+    "DisplayName",
+    "Elements",
+    "From",
+    "Image",
+    "Interactive",
+    "LoopAction",
+    "MaxResults",
+    "MinResults",
+    "Selector",
+    "Timeout",
+    "Variables"
+   ],
+   "source": "OpenRPA.Windows/Activities/GetElement.cs"
+  },
+  "GetWindows": {
+   "content_property": "Body",
+   "generic": false,
+   "properties": [
+    "Body",
+    "DisplayName",
+    "Elements",
+    "IncludeEmptyTitle",
+    "IncludeHidden",
+    "LoopAction",
+    "Variables"
+   ],
+   "source": "OpenRPA.Windows/Activities/GetWindows.cs"
+  }
+ },
+ "OpenRPA.WorkItems.Activities|OpenRPA.WorkItems.Activities": {
+  "AddWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Failed_wiq",
+    "Files",
+    "Name",
+    "NextRun",
+    "Payload",
+    "Priority",
+    "Result",
+    "Success_wiq",
+    "Workitem",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/AddWorkitem.cs"
+  },
+  "BulkAddWorkitems": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "BulkSize",
+    "DataTable",
+    "DisplayName",
+    "Failed_wiq",
+    "Filefields",
+    "NextRun",
+    "Priority",
+    "Result",
+    "Success_wiq",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/BulkAddWorkitems.cs"
+  },
+  "DeleteWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Result",
+    "Workitem"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/DeleteWorkitem.cs"
+  },
+  "PopWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Folder",
+    "Result",
+    "Workitem",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/PopWorkitem.cs"
+  },
+  "ThrowBusinessRuleException": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Message"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/ThrowBusinessRuleException.cs"
+  },
+  "UpdateWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Exception",
+    "Failed_wiq",
+    "Files",
+    "IgnoreMaxretries",
+    "Result",
+    "State",
+    "Success_wiq",
+    "Workitem"
+   ],
+   "source": "OpenRPA.WorkItems/Activities/UpdateWorkitem.cs"
+  }
+ },
+ "OpenRPA.WorkItems|OpenRPA": {
+  "AddWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Failed_wiq",
+    "Files",
+    "Name",
+    "NextRun",
+    "Payload",
+    "Priority",
+    "Result",
+    "Success_wiq",
+    "Workitem",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA/Activities/Workitems/AddWorkitem.cs"
+  },
+  "BulkAddWorkitems": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "BulkSize",
+    "DataTable",
+    "DisplayName",
+    "Failed_wiq",
+    "Filefields",
+    "NextRun",
+    "Priority",
+    "Result",
+    "Success_wiq",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA/Activities/Workitems/BulkAddWorkitems.cs"
+  },
+  "DeleteWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Result",
+    "Workitem"
+   ],
+   "source": "OpenRPA/Activities/Workitems/DeleteWorkitem.cs"
+  },
+  "PopWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Folder",
+    "Result",
+    "Workitem",
+    "wiq",
+    "wiqid"
+   ],
+   "source": "OpenRPA/Activities/Workitems/PopWorkitem.cs"
+  },
+  "ThrowBusinessRuleException": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Message"
+   ],
+   "source": "OpenRPA/Activities/Workitems/ThrowBusinessRuleException.cs"
+  },
+  "UpdateWorkitem": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Exception",
+    "Failed_wiq",
+    "Files",
+    "IgnoreMaxretries",
+    "Result",
+    "State",
+    "Success_wiq",
+    "Workitem"
+   ],
+   "source": "OpenRPA/Activities/Workitems/UpdateWorkitem.cs"
+  }
+ }
+}

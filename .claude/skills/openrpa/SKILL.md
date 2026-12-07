@@ -22,12 +22,48 @@ emit UiPath XAML, UiPath activity names or `uip` commands for an OpenRPA task.
    - Migrating from UiPath → [references/uipath-mapping.md](references/uipath-mapping.md)
    - Running, scheduling, exporting, CI/CD, OpenFlow → [references/cli-and-openflow.md](references/cli-and-openflow.md)
    - Adding or changing an activity in this repo → [references/develop-activity.md](references/develop-activity.md)
-2. Before claiming an activity or argument exists, confirm it in the source:
+2. When asked to create a workflow or sequence, follow "Creating a workflow" below.
+3. Before claiming an activity or argument exists, confirm it in the source:
    `grep -n "InArgument\|OutArgument" <Module>/Activities/<Name>.cs`. The references
    were written from this repo's code, but the code is the authority.
-3. State clearly what cannot be verified here: this container is Linux, so OpenRPA,
+4. State clearly what cannot be verified here: this container is Linux, so OpenRPA,
    SAP GUI, Excel, Outlook and browsers cannot be run. Anything you write must be
    tested on a Windows machine with OpenRPA installed.
+
+## Creating a workflow
+
+1. Start from the closest template in `templates/` and copy it to where the user wants
+   the workflow (ask if unclear; a `workflows/` folder in the repo is a good default):
+
+   | Template | Use for |
+   | --- | --- |
+   | `OutlookAttachmentsToExcel.xaml` | Mails from a folder with a filter → save attachments → move mail → Excel report |
+   | `Performer_Workitems.xaml` | Loop over an OpenFlow workitem queue with success/retry reporting |
+   | `SAP_Login_Transaction.xaml` | SAP login with credentials from Credential Manager, T-code, status bar check |
+   | `InvokeVBA.xaml` | Library workflow: inject a VBA file into a workbook and run it |
+
+2. Edit it, taking activity names, arguments, namespaces and assemblies from
+   [references/activities.md](references/activities.md) and the rules in
+   [references/workflow-xaml.md](references/workflow-xaml.md). Keep arguments lower case.
+3. Validate every workflow you write or change, and fix all errors before handing it over:
+
+   ```bash
+   python3 -I .claude/skills/openrpa/scripts/validate_xaml.py path/to/Workflow.xaml
+   ```
+
+   The validator checks activity names, namespace/assembly, property names, content
+   properties, generic type arguments and literal passwords. It cannot check VB
+   expressions, selectors or runtime behaviour.
+4. Tell the user what remains manual: import the file in OpenRPA (Import accepts `.xaml`),
+   open and save it once in the designer, record selectors for browser/desktop/SAP
+   elements, create credentials, and test on a Windows robot.
+
+After upstream merges or new activities, regenerate the catalogs:
+
+```bash
+python3 -I .claude/skills/openrpa/scripts/gen_catalog.py . > .claude/skills/openrpa/references/catalog.json
+python3 -I .claude/skills/openrpa/scripts/gen_activities.py .   # replace the tables in references/activities.md
+```
 
 ## Non-negotiables
 

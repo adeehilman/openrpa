@@ -1,0 +1,73 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="SAP_Login_Transaction"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:osap="clr-namespace:OpenRPA.SAP;assembly=OpenRPA.SAP"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:ow="clr-namespace:OpenRPA.WorkItems;assembly=OpenRPA"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Template: log in to SAP GUI (or reuse an open session to the same system), start a
+    transaction, press Enter and fail on an error message in the status bar.
+    Needs SAP GUI Scripting enabled on server and client.
+    The password comes from Windows Credential Manager (GetCredentials, entry name in
+    "credential"); create it once with SetCredentials or the Windows Credential Manager.
+    Field ids (wnd[0]/usr/...) are recorded with the OpenRPA SAP recorder or the SAP GUI
+    scripting tracker; add SetProperty steps for the fields of your transaction.
+    InvokeMethod/SetProperty "Parameters" is a JSON array in a string: write it as a VB
+    string expression, e.g. [&quot;[0]&quot;], because a bare [0] would be read as an
+    expression.
+  -->
+  <x:Members>
+    <x:Property Name="host" Type="InArgument(x:String)" />
+    <x:Property Name="client" Type="InArgument(x:String)" />
+    <x:Property Name="systemname" Type="InArgument(x:String)" />
+    <x:Property Name="credential" Type="InArgument(x:String)" />
+    <x:Property Name="tcode" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.SAP</x:String>
+      <x:String>OpenRPA.Utilities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.SAP</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="SAP login and transaction">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="user" />
+      <Variable x:TypeArguments="x:String" Name="pwd" />
+      <Variable x:TypeArguments="x:String" Default="/app/con[0]/ses[0]" Name="session" />
+      <Variable x:TypeArguments="x:String" Name="statusType" />
+      <Variable x:TypeArguments="x:String" Name="statusText" />
+    </Sequence.Variables>
+    <ou:GetCredentials DisplayName="Read SAP credential" Name="[credential]" Username="[user]" UnsecurePassword="[pwd]" />
+    <osap:Login DisplayName="Login (reuses an open session to the system)" Host="[host]" Client="[client]" Language="EN" Username="[user]" Password="[pwd]" SystemName="[systemname]" />
+    <osap:ExecuteTransaction DisplayName="Start transaction" SystemName="[systemname]" Path="[session]" TransactionCode="[tcode]" />
+    <!-- Fill fields here, e.g.
+    <osap:SetProperty DisplayName="Material" SystemName="[systemname]" Path="[session + &quot;/wnd[0]/usr/ctxtRMMG1-MATNR&quot;]" ActionName="Text" Parameters="[&quot;[&quot;&quot;100-100&quot;&quot;]&quot;]" />
+    -->
+    <osap:InvokeMethod DisplayName="Press Enter" SystemName="[systemname]" Path="[session + &quot;/wnd[0]&quot;]" ActionName="SendVKey" Parameters="[&quot;[0]&quot;]" />
+    <osap:GetProperty DisplayName="Status bar type" SystemName="[systemname]" Path="[session + &quot;/wnd[0]/sbar&quot;]" ActionName="MessageType" Result="[statusType]" />
+    <osap:GetProperty DisplayName="Status bar text" SystemName="[systemname]" Path="[session + &quot;/wnd[0]/sbar&quot;]" ActionName="Text" Result="[statusText]" />
+    <If DisplayName="SAP error?" Condition="[statusType = &quot;E&quot; OrElse statusType = &quot;A&quot;]">
+      <If.Then>
+        <ow:ThrowBusinessRuleException DisplayName="Fail with SAP message" Message="[&quot;SAP: &quot; + statusText]" />
+      </If.Then>
+    </If>
+  </Sequence>
+</Activity>

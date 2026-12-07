@@ -1,0 +1,78 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="Performer_Workitems"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:oi="clr-namespace:OpenRPA.Interfaces;assembly=OpenRPA.Interfaces"
+ xmlns:ow="clr-namespace:OpenRPA.WorkItems;assembly=OpenRPA"
+ xmlns:s="clr-namespace:System;assembly=mscorlib"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Template: performer for an OpenFlow workitem queue (UiPath: Get Transaction Item +
+    Set Transaction Status loop). Needs a robot signed in to OpenFlow.
+    Replace the "Process the item" sequence with the real work. Read input with
+    wi.payload("key") and throw business errors with ThrowBusinessRuleException.
+    UpdateWorkitem only accepts the states successful, retry and processing; a failure is
+    reported as retry with the exception, and OpenFlow applies the queue's max retries.
+  -->
+  <x:Members>
+    <x:Property Name="queue" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.Interfaces</x:String>
+      <x:String>OpenRPA.WorkItems</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Performer">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="oi:IWorkitem" Name="wi" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="processed" />
+    </Sequence.Variables>
+    <DoWhile DisplayName="Until the queue is empty" Condition="[wi IsNot Nothing]">
+      <Sequence DisplayName="One workitem">
+        <ow:PopWorkitem DisplayName="Pop workitem" wiq="[queue]" Workitem="[wi]" />
+        <If DisplayName="Got an item?" Condition="[wi IsNot Nothing]">
+          <If.Then>
+            <TryCatch DisplayName="Process and report">
+              <TryCatch.Try>
+                <Sequence DisplayName="Process the item">
+                  <WriteLine DisplayName="Log" Text="[&quot;Processing &quot; + wi.name]" />
+                  <!-- Real work goes here, e.g. InvokeOpenRPA of a process workflow. -->
+                  <ow:UpdateWorkitem DisplayName="Mark successful" Workitem="[wi]" State="successful" />
+                  <Assign x:TypeArguments="x:Int32" DisplayName="Count" To="[processed]" Value="[processed + 1]" />
+                </Sequence>
+              </TryCatch.Try>
+              <TryCatch.Catches>
+                <Catch x:TypeArguments="s:Exception">
+                  <ActivityAction x:TypeArguments="s:Exception">
+                    <ActivityAction.Argument>
+                      <DelegateInArgument x:TypeArguments="s:Exception" Name="ex" />
+                    </ActivityAction.Argument>
+                    <ow:UpdateWorkitem DisplayName="Report failure" Workitem="[wi]" State="retry" Exception="[ex]" />
+                  </ActivityAction>
+                </Catch>
+              </TryCatch.Catches>
+            </TryCatch>
+          </If.Then>
+        </If>
+      </Sequence>
+    </DoWhile>
+    <WriteLine DisplayName="Summary" Text="[&quot;Processed &quot; + processed.ToString() + &quot; workitems&quot;]" />
+  </Sequence>
+</Activity>

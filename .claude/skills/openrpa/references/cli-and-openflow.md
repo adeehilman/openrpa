@@ -42,7 +42,8 @@ Check parameters before use:
 `Invoke-RemoteOpenRPA` builds some parameters dynamically after you are signed in to
 OpenFlow, so use tab completion in a connected session to see them.
 
-A `uip`-like flow for CI/CD (pack → deploy → run) maps to: keep XAML in git →
+A `uip`-like flow for CI/CD (validate → pack → deploy → run) maps to: keep XAML in git →
+validate with `scripts/validate_xaml.py` (runs on any OS with Python 3) →
 upload/update the workflow entity in OpenFlow (`Set-Entity` on collection `openrpa`)
 → start it with `Invoke-RemoteOpenRPA` or a Node-RED trigger. Verify the entity
 shape with `Get-Entity` on an existing workflow before writing one.

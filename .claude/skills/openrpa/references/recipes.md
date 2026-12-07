@@ -43,7 +43,7 @@ files without Excel installed, `ReadExcel`/`WriteExcel` in OpenRPA.Utilities.
 (`Name` = macro name, `Parameters` = list of objects).
 
 **Invoke VBA equivalent** (UiPath injects a .vbs/.txt file into the workbook and runs
-one sub). Wrap this in its own workflow `InvokeVBA.xaml` with variables
+one sub). A ready workflow is `templates/InvokeVBA.xaml`; the code below is what it runs. Wrap this in its own workflow `InvokeVBA.xaml` with variables
 `excelFile` (String), `vbaFile` (String), `entryName` (String), `vbaArgs`
 (Object()), `vbaResult` (Object), then call it with `InvokeOpenRPA`.
 Use `InvokeCode` with `Language` = `VB` (late binding works because VB compiles with
@@ -109,7 +109,10 @@ activity). This is not built into OpenRPA; treat it as a project, not a setting.
 - `Filter`: Outlook `Items.Restrict` syntax, e.g.
   `[SenderEmailAddress] = 'vendor@example.com' AND [Subject] = 'Invoice'` or
   `[ReceivedTime] >= '12/01/2026 00:00'` (date format follows the Windows locale).
-  `UnreadOnly` appends `[Unread]=true`.
+  `UnreadOnly` appends ` and [Unread]=true`, so with `UnreadOnly` the filter must use
+  this Jet syntax. Partial matches need DASL
+  (`@SQL="urn:schemas:httpmail:subject" like '%Invoice%'`), which cannot be combined
+  with the appended Jet clause: set `UnreadOnly` to False for DASL filters.
 - `MaxResults` caps the count.
 - Inside the body: `item.SaveAttachments("C:\\robot\\in", True)`, `item.Subject`,
   `item.Body`, `item.ReceivedTime`; move it afterwards with `MoveMailItem`

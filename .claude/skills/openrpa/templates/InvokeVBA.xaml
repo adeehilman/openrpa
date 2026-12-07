@@ -1,0 +1,54 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="InvokeVBA"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:osa="clr-namespace:OpenRPA.Script.Activities;assembly=OpenRPA.Script"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:s="clr-namespace:System;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Template: the OpenRPA equivalent of UiPath "Invoke VBA". Opens the workbook, injects
+    the VBA file as a temporary module, runs one Sub/Function and removes the module.
+    Call it from other workflows with InvokeOpenRPA and map the arguments in the designer.
+      excelfile    full path of the workbook
+      vbafile      text file with VBA code (Sub or Function named entryname)
+      entryname    name of the Sub/Function to run
+      vbaargs      Object() of arguments, or Nothing
+      savechanges  True to save the workbook after the macro
+      vbaresult    return value of a Function (Nothing for a Sub)
+    Requirements: Excel installed; "Trust access to the VBA project object model" enabled
+    for the robot user. Open and save this workflow once in the OpenRPA designer so that
+    InvokeCode stores its namespaces; it will not run before that.
+    The workbook must not be open elsewhere (it would open read-only).
+  -->
+  <x:Members>
+    <x:Property Name="excelfile" Type="InArgument(x:String)" />
+    <x:Property Name="vbafile" Type="InArgument(x:String)" />
+    <x:Property Name="entryname" Type="InArgument(x:String)" />
+    <x:Property Name="vbaargs" Type="InArgument(s:Object[])" />
+    <x:Property Name="savechanges" Type="InArgument(x:Boolean)" />
+    <x:Property Name="vbaresult" Type="OutArgument(x:Object)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>OpenRPA</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Script</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Invoke VBA">
+    <osa:InvokeCode DisplayName="Inject and run VBA" Language="VB" Code="Dim xl As Object = CreateObject(&quot;Excel.Application&quot;)&#10;xl.DisplayAlerts = False&#10;Dim wb As Object = xl.Workbooks.Open(excelfile)&#10;Dim comp As Object = wb.VBProject.VBComponents.Add(1)&#10;Try&#10;    comp.CodeModule.AddFromString(System.IO.File.ReadAllText(vbafile))&#10;    Dim callArgs As New System.Collections.Generic.List(Of Object)&#10;    callArgs.Add(&quot;'&quot; &amp; wb.Name &amp; &quot;'!&quot; &amp; comp.Name &amp; &quot;.&quot; &amp; entryname)&#10;    If vbaargs IsNot Nothing Then callArgs.AddRange(vbaargs)&#10;    vbaresult = xl.GetType().InvokeMember(&quot;Run&quot;, System.Reflection.BindingFlags.InvokeMethod, Nothing, xl, callArgs.ToArray())&#10;Finally&#10;    wb.VBProject.VBComponents.Remove(comp)&#10;    wb.Close(savechanges)&#10;    xl.Quit()&#10;    System.Runtime.InteropServices.Marshal.ReleaseComObject(xl)&#10;End Try" />
+  </Sequence>
+</Activity>
