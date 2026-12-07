@@ -1,11 +1,11 @@
 # OpenRPA activity catalog
 
 Generated from `<Module>/Activities/*.cs` in this repository (OpenRPA 1.4.57). Arguments
-are listed as `Name (Type)`; `out`/`inout` mark output arguments. Regenerate after
-upstream merges with:
+are listed as `Name (Type)`; `out`/`inout` mark output arguments. After upstream
+merges, regenerate the tables and replace everything below the notes with the output:
 
 ```bash
-python3 -I .claude/skills/openrpa/scripts/gen_activities.py . > .claude/skills/openrpa/references/activities.md
+python3 -I .claude/skills/openrpa/scripts/gen_activities.py .
 ```
 
 Notes that the table cannot show:
