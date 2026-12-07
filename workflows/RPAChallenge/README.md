@@ -124,6 +124,12 @@ OpenRPA.exe -workflowid RPAChallenge.xaml -excelfile "C:\data\challenge.xlsx"
 
 ## Status pengujian
 
+- Versi CDP: alur protokolnya (`/json/version` → `Target.createTarget` →
+  `Target.attachToTarget` → `Page.navigate` → `Runtime.evaluate`) diuji di Linux dengan
+  klien yang meniru kode VB, terhadap tiruan form challenge (10 ronde, field diacak):
+  lolos 10/10 ronde di **Lightpanda** (nightly) dan di Chromium headless. Kode VB-nya
+  sendiri dan halaman challenge asli (Angular) belum diuji.
+
 - Lolos `validate_xaml.py` (0 error, 0 warning).
 - Script isi-form diuji di Chromium terhadap tiruan form challenge dengan urutan field
   diacak: 7 dari 7 field terisi benar dan Submit tertekan sekali.
