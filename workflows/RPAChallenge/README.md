@@ -10,6 +10,7 @@ isi form 10 kali (posisi field diacak tiap ronde), lalu catat hasilnya.
 | `RPAChallenge.rpaproj` | File project untuk Import di OpenRPA |
 | `RPAChallenge.xaml` | Versi dengan ekstensi browser OpenRPA (`ExecuteScript`) |
 | `RPAChallenge_CDP.xaml` | Versi **tanpa ekstensi**: Chrome, Edge atau Lightpanda lewat Chrome DevTools Protocol |
+| `RPAChallenge_CDP.vb` | Kode VB yang sama dengan isi `InvokeCode` di atas, untuk ditempel manual bila perlu |
 
 ## Versi tanpa ekstensi (`RPAChallenge_CDP.xaml`)
 
@@ -25,6 +26,20 @@ Workflow ini tetap `ReadExcel` → isi form, tetapi browser dikendalikan dari `I
 3. Tunggu tombol Start, tekan, lalu untuk tiap baris Excel jalankan JavaScript pengisi
    form yang sama (cocokkan label, cadangan `ng-reflect-name`) dan Submit.
 4. Pesan hasil ditulis ke Output. Browser dibiarkan terbuka.
+
+Menjalankan:
+
+1. Import `RPAChallenge_CDP.xaml` (atau import ulang `.rpaproj`).
+2. Buka workflow-nya di designer, lalu **simpan sekali** sebelum Play. Saat dibuka,
+   designer mengisi daftar namespace milik `InvokeCode`; tanpa langkah ini muncul error
+   "InvokeCode is missing namespaces".
+3. Play.
+
+Bila workflow tetap gagal dibuka (misalnya "XAML Node Stream: ..."), buat manual:
+`ReadExcel` (Filename = path challenge.xlsx, UseHeaderRow = True, DataSet = `ds`) →
+`Assign` `dt = ds.Tables(0)` → `InvokeCode` (Language VB) berisi kode dari
+`RPAChallenge_CDP.vb`. Buat juga variabel/argumen `site`, `browser`, `cdp` (String),
+`message` (String) dan `rounds` (Int32), karena kode itu memakainya.
 
 Argumen tambahan:
 

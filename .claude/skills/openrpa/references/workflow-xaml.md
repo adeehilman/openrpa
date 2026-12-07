@@ -107,3 +107,11 @@ assembly 'System.Xml'". The validator reports this as an error.
   workitem goes to `retry`.
 - Excel workbooks and SAP sessions are closed in a `Finally`/`TryCatch`.
 - Reusable steps live in their own workflow, called with `InvokeOpenRPA`.
+
+## InvokeCode namespaces
+
+Do not hand-write `<InvokeCode.namespaces><x:Array ...>`. A workflow written that way
+failed to load in OpenRPA with "XAML Node Stream: Missing CurrentObject before
+EndObject" (removing the block is the fix being tested). Leave the property out; the
+InvokeCode designer fills it when the workflow is opened, so tell the user to open and
+save the workflow once before running it.
