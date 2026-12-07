@@ -1,0 +1,58 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPAChallenge_WebView"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    RPA Challenge with Python + pywebview (Edge WebView2). Needs no admin rights, no browser
+    extension and no debugging port. One-time setup for the robot user (no admin):
+      python -m pip install user pywebview openpyxl      (the flag is: two dashes + user)
+    and copy webview\rpa_challenge_webview.py from this project next to challenge.xlsx.
+    Arguments (all optional, lower case):
+      excelfile  default %USERPROFILE%\Downloads\challenge.xlsx
+      script     default %USERPROFILE%\Downloads\rpa_challenge_webview.py
+      python     default python   (full path to python.exe if it is not on PATH)
+      url        default https://rpachallenge.azurewebsites.net/
+  -->
+  <x:Members>
+    <x:Property Name="excelfile" Type="InArgument(x:String)" />
+    <x:Property Name="script" Type="InArgument(x:String)" />
+    <x:Property Name="python" Type="InArgument(x:String)" />
+    <x:Property Name="url" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.IO</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="RPA Challenge (Python webview)">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="file" Default="[If(String.IsNullOrEmpty(excelfile), Environment.ExpandEnvironmentVariables(&quot;%USERPROFILE%\Downloads\challenge.xlsx&quot;), excelfile)]" />
+      <Variable x:TypeArguments="x:String" Name="scriptfile" Default="[If(String.IsNullOrEmpty(script), Environment.ExpandEnvironmentVariables(&quot;%USERPROFILE%\Downloads\rpa_challenge_webview.py&quot;), script)]" />
+      <Variable x:TypeArguments="x:String" Name="pythonexe" Default="[If(String.IsNullOrEmpty(python), &quot;python&quot;, python)]" />
+      <Variable x:TypeArguments="x:String" Name="site" Default="[If(String.IsNullOrEmpty(url), &quot;https://rpachallenge.azurewebsites.net/&quot;, url)]" />
+      <Variable x:TypeArguments="x:String" Name="resultfile" Default="[Path.Combine(Path.GetTempPath(), &quot;rpachallenge_&quot; + Guid.NewGuid().ToString(&quot;N&quot;) + &quot;.txt&quot;)]" />
+    </Sequence.Variables>
+    <If DisplayName="Script present?" Condition="[Not File.Exists(scriptfile)]">
+      <If.Then>
+        <Throw DisplayName="Script missing" Exception="[New Exception(&quot;Python script not found: &quot; + scriptfile + &quot; (copy webview\rpa_challenge_webview.py there, or set the script argument)&quot;)]" />
+      </If.Then>
+    </If>
+    <ou:StartProcess DisplayName="Run challenge in webview" Filename="[pythonexe]" Arguments="[&quot;&quot;&quot;&quot; + scriptfile + &quot;&quot;&quot; &quot;&quot;&quot; + file + &quot;&quot;&quot; &quot;&quot;&quot; + resultfile + &quot;&quot;&quot; --url &quot;&quot;&quot; + site + &quot;&quot;&quot;&quot;]" WorkingDirectory="[Path.GetDirectoryName(scriptfile)]" WaitForExit="True" WaitForExitTimeout="00:10:00" />
+    <WriteLine DisplayName="Log result" Text="[If(File.Exists(resultfile), File.ReadAllText(resultfile), &quot;No result file: Python did not run. Check that '&quot; + pythonexe + &quot;' works in cmd and that pywebview and openpyxl are installed.&quot;)]" />
+  </Sequence>
+</Activity>

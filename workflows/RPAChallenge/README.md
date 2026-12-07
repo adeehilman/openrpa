@@ -10,7 +10,45 @@ isi form 10 kali (posisi field diacak tiap ronde), lalu catat hasilnya.
 | `RPAChallenge.rpaproj` | File project untuk Import di OpenRPA |
 | `RPAChallenge.xaml` | Versi dengan ekstensi browser OpenRPA (`ExecuteScript`) |
 | `RPAChallenge_CDP.xaml` | Versi **tanpa ekstensi**: Chrome, Edge atau Lightpanda lewat Chrome DevTools Protocol |
+| `RPAChallenge_WebView.xaml` | Versi **tanpa admin**: menjalankan skrip Python + pywebview (Edge WebView2) lewat `StartProcess` |
+| `webview/rpa_challenge_webview.py` | Skrip Python untuk versi WebView |
 | `RPAChallenge_CDP.vb` | Kode VB yang sama dengan isi `InvokeCode` di atas, untuk ditempel manual bila perlu |
+
+## Versi tanpa admin: Python + webview (`RPAChallenge_WebView.xaml`)
+
+Tidak butuh hak admin, ekstensi, maupun port debugging. Halaman dibuka di jendela
+pywebview, yang di Windows memakai Microsoft Edge WebView2 (sudah ada di Windows 10/11).
+
+Persiapan sekali per user robot, semuanya tanpa admin:
+
+1. Python: pasang dari python.org dengan pilihan "Install for me only" (centang
+   "Add python.exe to PATH"), atau dari Microsoft Store.
+2. Paket Python:
+
+   ```bat
+   python -m pip install --user pywebview openpyxl
+   ```
+
+3. Salin `webview\rpa_challenge_webview.py` ke folder yang sama dengan `challenge.xlsx`
+   (default `%USERPROFILE%\Downloads`). Import di OpenRPA hanya membawa file `.xaml`,
+   jadi skrip ini harus disalin sendiri.
+
+Skripnya bisa dicoba langsung tanpa OpenRPA:
+
+```bat
+python rpa_challenge_webview.py challenge.xlsx hasil.txt --keep-open
+```
+
+Di OpenRPA: Import `RPAChallenge_WebView.xaml`, lalu Play. Alurnya: cek skrip ada →
+`StartProcess` menjalankan `python rpa_challenge_webview.py <excel> <file hasil> --url <url>`
+dan menunggu selesai (maks. 10 menit) → isi file hasil ditulis ke Output.
+
+Argumen (opsional): `excelfile`, `script` (path skrip), `python` (path `python.exe` bila
+tidak ada di PATH), `url`.
+
+Diuji di Linux dengan backend Qt pywebview terhadap tiruan form challenge: 10/10 ronde,
+termasuk nama dengan apostrof, baris kosong dan nomor telepon yang tersimpan sebagai
+angka. Belum diuji di Windows/WebView2 dan di halaman challenge asli.
 
 ## Versi tanpa ekstensi (`RPAChallenge_CDP.xaml`)
 
