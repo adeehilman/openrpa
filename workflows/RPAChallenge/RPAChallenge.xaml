@@ -1,0 +1,103 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPAChallenge"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:oa="clr-namespace:OpenRPA.Activities;assembly=OpenRPA"
+ xmlns:on="clr-namespace:OpenRPA.NM;assembly=OpenRPA.NM"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:sd="clr-namespace:System.Data;assembly=System.Data"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    RPA Challenge (https://rpachallenge.azurewebsites.net/) with OpenRPA.
+    1. Reads challenge.xlsx (no Excel needed, ReadExcel) - 10 rows.
+    2. Opens the challenge in Chrome and presses Start.
+    3. For each row fills the 7 fields with JavaScript and presses Submit. Fields are matched
+       by their label text (same words as the Excel headers), with ng-reflect-name as a
+       fallback, so the shuffled field positions do not matter and no selector is recorded.
+    4. Logs the result message.
+    Needs the OpenRPA browser extension in Chrome. Arguments are optional:
+      excelfile  default %USERPROFILE%\Downloads\challenge.xlsx
+      url        default https://rpachallenge.azurewebsites.net/
+    Notes on ExecuteScript: the extension runs the script as the body of a function, so
+    each script starts with "return"; and {{name}} is replaced with workflow variables,
+    so the scripts avoid double braces.
+  -->
+  <x:Members>
+    <x:Property Name="excelfile" Type="InArgument(x:String)" />
+    <x:Property Name="url" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.NM</x:String>
+      <x:String>OpenRPA.Utilities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Data.DataSetExtensions</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.NM</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="RPA Challenge">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="file" Default='[If(String.IsNullOrEmpty(excelfile), Environment.ExpandEnvironmentVariables("%USERPROFILE%\Downloads\challenge.xlsx"), excelfile)]' />
+      <Variable x:TypeArguments="x:String" Name="site" Default='[If(String.IsNullOrEmpty(url), "https://rpachallenge.azurewebsites.net/", url)]' />
+      <Variable x:TypeArguments="sd:DataSet" Name="ds" />
+      <Variable x:TypeArguments="sd:DataTable" Name="dt" />
+      <Variable x:TypeArguments="x:String" Name="script" />
+      <Variable x:TypeArguments="x:Object" Name="filled" />
+      <Variable x:TypeArguments="x:Object" Name="started" />
+      <Variable x:TypeArguments="x:Object" Name="message" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="rounds" />
+    </Sequence.Variables>
+    <ou:ReadExcel DisplayName="Read challenge.xlsx" Filename="[file]" UseHeaderRow="True" DataSet="[ds]" />
+    <Assign x:TypeArguments="sd:DataTable" DisplayName="First sheet" To="[dt]" Value="[ds.Tables(0)]" />
+    <on:OpenURL DisplayName="Open challenge in Chrome" Url="[site]" Browser="chrome" NewTab="True" />
+    <Delay DisplayName="Wait for page" Duration="00:00:03" />
+    <on:ExecuteScript DisplayName="Press Start" Browser="chrome" Script="return (function(){ var b = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function(x){ return x.innerText.trim().toLowerCase() === 'start'; }); if (b.length) { b[0].click(); return true; } return false; })()" Result="[started]" />
+    <If DisplayName="Start found?" Condition="[started Is Nothing OrElse Not Convert.ToBoolean(started)]">
+      <If.Then>
+        <Throw DisplayName="No Start button" Exception='[New Exception("Start button not found: is the challenge page open in Chrome with the OpenRPA extension?")]' />
+      </If.Then>
+    </If>
+    <oa:ForEachDataRow DisplayName="Each row" DataTable="[dt]">
+      <ActivityAction x:TypeArguments="sd:DataRowView">
+        <ActivityAction.Argument>
+          <DelegateInArgument x:TypeArguments="sd:DataRowView" Name="row" />
+        </ActivityAction.Argument>
+        <If DisplayName="Skip empty rows" Condition="[Not String.IsNullOrWhiteSpace(row.Row(0).ToString())]">
+          <If.Then>
+            <Sequence DisplayName="Fill and submit">
+              <Assign x:TypeArguments="x:String" DisplayName="Build fill script" To="[script]" Value="[&quot;return (function(){ var d = {&quot; + String.Join(&quot;,&quot;, row.Row.Table.Columns.Cast(Of DataColumn)().Select(Function(c) &quot;'&quot; + New String(c.ColumnName.ToLower().Where(Function(ch) Char.IsLetter(ch)).ToArray()) + &quot;':'&quot; + row.Row(c).ToString().Trim().Replace(&quot;\&quot;, &quot;\\&quot;).Replace(&quot;'&quot;, &quot;\'&quot;) + &quot;'&quot;)) + &quot;}; d.role = d.roleincompany; d.phone = d.phonenumber; var n = 0; var inputs = document.querySelectorAll('form input:not([type=submit])'); for (var i = 0; i &lt; inputs.length; i++) { var el = inputs[i]; var lab = el.parentElement ? el.parentElement.innerText : ''; var key = (lab || '').toLowerCase().replace(/[^a-z]/g, ''); var alt = (el.getAttribute('ng-reflect-name') || '').toLowerCase().replace(/^label/, ''); var v = d[key]; if (v === undefined) { v = d[alt]; } if (v !== undefined) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); n++; } } var btn = document.querySelector('input[type=submit]'); if (btn) { btn.click(); } return n; })()&quot;]" />
+              <on:ExecuteScript DisplayName="Fill fields and Submit" Browser="chrome" Script="[script]" Result="[filled]" />
+              <If DisplayName="All 7 fields filled?" Condition="[filled Is Nothing OrElse Convert.ToInt32(filled) &lt; 7]">
+                <If.Then>
+                  <Throw DisplayName="Field not found" Exception='[New Exception("Round " + (rounds + 1).ToString() + ": only " + If(filled Is Nothing, "0", filled.ToString()) + " of 7 fields filled")]' />
+                </If.Then>
+              </If>
+              <Assign x:TypeArguments="x:Int32" DisplayName="Count round" To="[rounds]" Value="[rounds + 1]" />
+            </Sequence>
+          </If.Then>
+        </If>
+      </ActivityAction>
+    </oa:ForEachDataRow>
+    <Delay DisplayName="Wait for result" Duration="00:00:01" />
+    <on:ExecuteScript DisplayName="Read result" Browser="chrome" Script="return (function(){ var m = document.querySelector('.message2') || document.querySelector('.congratulations'); return m ? m.innerText : document.body.innerText.substring(0, 400); })()" Result="[message]" />
+    <WriteLine DisplayName="Log result" Text='[rounds.ToString() + " rounds submitted. " + If(message Is Nothing, "", message.ToString())]' />
+  </Sequence>
+</Activity>
