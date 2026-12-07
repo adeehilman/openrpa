@@ -37,6 +37,7 @@ afterwards: the designer regenerates view state, namespaces and debug symbols, a
     <sco:Collection x:TypeArguments="AssemblyReference">
       <AssemblyReference>mscorlib</AssemblyReference>
       <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Xml</AssemblyReference>
       <AssemblyReference>OpenRPA</AssemblyReference>
       <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
       <AssemblyReference>OpenRPA.Office</AssemblyReference>
@@ -69,6 +70,11 @@ Declare as `xmlns:p="clr-namespace:<CLR namespace>;assembly=<assembly>"` and add
 assembly to `ReferencesForImplementation`. Every activity's exact namespace and
 assembly is in [activities.md](activities.md); `scripts/validate_xaml.py` rejects a
 wrong one and names the right one.
+
+Whenever `System.Data` is referenced (DataTable, DataRow, DataRowView in variables or
+expressions), also reference `System.Xml`: DataTable implements `IXmlSerializable`, and
+without it every VB expression touching a DataTable fails with "Reference required to
+assembly 'System.Xml'". The validator reports this as an error.
 
 ## Expressions and scopes
 

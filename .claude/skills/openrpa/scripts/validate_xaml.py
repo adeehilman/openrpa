@@ -9,6 +9,7 @@ Checks, against a catalog generated from this repository's source:
   E  child content on an activity without a content property (e.g. GetMails needs <GetMails.Body>)
   E  password-like argument set to a literal value
   E  malformed XML, or an expression attribute with unbalanced [ ]
+  E  System.Data referenced without System.Xml (DataTable expressions fail to compile)
   W  generic activity without x:TypeArguments
   W  InvokeCode without saved namespaces (OpenRPA refuses to run it until the designer saves)
 It cannot check VB.NET expressions, selectors or runtime behaviour: open the workflow in the
@@ -107,6 +108,11 @@ def validate(path, catalog):
                 not any(split_tag(c.tag)[1] == "InvokeCode.namespaces" for c in el):
             warnings.append(f"{line}: InvokeCode has no saved namespaces; open and save the workflow in "
                             "the OpenRPA designer before running it")
+
+    refs = {(e.text or "").strip().split(",")[0] for e in root.iter() if split_tag(e.tag)[1] == "AssemblyReference"}
+    if "System.Data" in refs and "System.Xml" not in refs:
+        errors.append("ReferencesForImplementation has System.Data but not System.Xml; VB expressions that "
+                      "use DataTable/DataRow then fail to compile (IXmlSerializable lives in System.Xml)")
 
     return errors, warnings
 
