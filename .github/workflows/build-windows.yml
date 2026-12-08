@@ -1,0 +1,81 @@
+name: Build OpenRPA (Windows)
+
+# Builds OpenRPA plugin projects on a GitHub-hosted Windows runner, so nothing has to be
+# installed on the developer's PC. Download the result from the run's "Artifacts" section
+# and copy the DLLs to %USERPROFILE%\Documents\OpenRPA\extensions (no admin needed).
+
+on:
+  push:
+    branches: ['claude/**', 'master', 'main']
+    paths-ignore: ['workflows/**', '.claude/**', 'docs/**', '**/*.md']
+  workflow_dispatch:
+    inputs:
+      build_app:
+        description: 'Also build the full OpenRPA application (portable folder)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plugins:
+    name: Plugin ${{ matrix.project }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        # Add new plugin projects here, e.g. OpenRPA.Anchor.
+        project: [OpenRPA.Script]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build ${{ matrix.project }}
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\${{ matrix.project }}\"
+          msbuild "${{ matrix.project }}\${{ matrix.project }}.csproj" /restore /m /v:minimal `
+            /p:Configuration=Release /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: List built files
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\${{ matrix.project }}"
+          "### ${{ matrix.project }}" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          "| File | Version |" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          "| --- | --- |" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          Get-ChildItem $out -Filter *.dll | Sort-Object Name | ForEach-Object {
+            "| $($_.Name) | $($_.VersionInfo.FileVersion) |" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}
+          path: out/${{ matrix.project }}/
+          retention-days: 14
+
+  app:
+    name: Full OpenRPA application
+    if: github.event_name == 'workflow_dispatch' && inputs.build_app
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build OpenRPA
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\OpenRPA\"
+          msbuild "OpenRPA\OpenRPA.csproj" /restore /m /v:minimal `
+            /p:Configuration=Release /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRPA-app
+          path: out/OpenRPA/
+          retention-days: 14
