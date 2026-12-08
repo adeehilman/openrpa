@@ -29,9 +29,9 @@ Persiapan sekali per user robot, semuanya tanpa admin:
    python -m pip install --user pywebview openpyxl
    ```
 
-3. Salin `webview\rpa_challenge_webview.py` ke folder yang sama dengan `challenge.xlsx`
-   (default `%USERPROFILE%\Downloads`). Import di OpenRPA hanya membawa file `.xaml`,
-   jadi skrip ini harus disalin sendiri.
+Skrip Python-nya tertanam di workflow dan ditulis ke `%TEMP%` setiap run, jadi tidak
+ada file yang perlu disalin. `webview/rpa_challenge_webview.py` adalah salinannya untuk
+dicoba manual.
 
 Skripnya bisa dicoba langsung tanpa OpenRPA:
 
@@ -39,11 +39,11 @@ Skripnya bisa dicoba langsung tanpa OpenRPA:
 python rpa_challenge_webview.py challenge.xlsx hasil.txt --keep-open
 ```
 
-Di OpenRPA: Import `RPAChallenge_WebView.xaml`, lalu Play. Alurnya: cek skrip ada →
+Di OpenRPA: Import `RPAChallenge_WebView.xaml`, lalu Play. Alurnya: tulis skrip ke `%TEMP%` →
 `StartProcess` menjalankan `python rpa_challenge_webview.py <excel> <file hasil> --url <url>`
 dan menunggu selesai (maks. 10 menit) → isi file hasil ditulis ke Output.
 
-Argumen (opsional): `excelfile`, `script` (path skrip), `python` (path `python.exe` bila
+Argumen (opsional): `excelfile`, `script` (path skrip lain; kosongkan untuk memakai yang tertanam), `python` (path `python.exe` bila
 tidak ada di PATH), `url`.
 
 Diuji di Linux dengan backend Qt pywebview terhadap tiruan form challenge: 10/10 ronde,
