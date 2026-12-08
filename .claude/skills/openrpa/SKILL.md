@@ -86,3 +86,8 @@ python3 -I .claude/skills/openrpa/scripts/gen_activities.py .   # replace the ta
 - No native Invoke VBA: use the recipe in recipes.md.
 - No Exchange/Graph mail activities: Outlook desktop (COM) only.
 - No central credential vault equal to Orchestrator Credentials.
+- `InvokeCode` (and PowerShell/Python activities) come from OpenRPA.Script, the optional
+  installer feature "Generic Scripting support". If the toolbox has no OpenRPA.Script
+  group, a workflow using it shows "Activity could not be loaded because of errors in
+  the XAML". Ask the user, or prefer built-in activities: `StartProcess` to run
+  `powershell.exe`/`python`, `InvokeMethod` for static .NET calls.

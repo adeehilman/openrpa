@@ -9,10 +9,10 @@ isi form 10 kali (posisi field diacak tiap ronde), lalu catat hasilnya.
 | --- | --- |
 | `RPAChallenge.rpaproj` | File project untuk Import di OpenRPA |
 | `RPAChallenge.xaml` | Versi dengan ekstensi browser OpenRPA (`ExecuteScript`) |
-| `RPAChallenge_CDP.xaml` | Versi **tanpa ekstensi**: Chrome, Edge atau Lightpanda lewat Chrome DevTools Protocol |
+| `RPAChallenge_CDP.xaml` | Versi **tanpa ekstensi dan tanpa admin**: Chrome, Edge, Chrome Headless Shell atau Lightpanda lewat Chrome DevTools Protocol (skrip PowerShell) |
 | `RPAChallenge_WebView.xaml` | Versi **tanpa admin**: menjalankan skrip Python + pywebview (Edge WebView2) lewat `StartProcess` |
 | `webview/rpa_challenge_webview.py` | Skrip Python untuk versi WebView |
-| `RPAChallenge_CDP.vb` | Kode VB yang sama dengan isi `InvokeCode` di atas, untuk ditempel manual bila perlu |
+| `cdp/rpa_challenge_cdp.ps1` | Salinan skrip PowerShell yang ditanam di `RPAChallenge_CDP.xaml` (untuk dibaca atau dicoba manual) |
 
 ## Versi tanpa admin: Python + webview (`RPAChallenge_WebView.xaml`)
 
@@ -74,45 +74,41 @@ Alur CDP-nya sudah diuji terhadap Chrome Headless Shell versi Linux pada tiruan 
 10/10 ronde.
 
 
-Dipakai bila ekstensi OpenRPA tidak bisa dipasang (misalnya diblokir Group Policy).
-Workflow ini tetap `ReadExcel` → isi form, tetapi browser dikendalikan dari `InvokeCode`
-(VB) lewat port debugging browser (CDP), bukan lewat ekstensi:
+Dipakai bila ekstensi OpenRPA tidak bisa dipasang. Tidak memakai `InvokeCode`, jadi
+komponen opsional installer "Generic Scripting support" (OpenRPA.Script) tidak perlu ada.
+Yang dipakai hanya activity bawaan (`ReadExcel`, `WriteCSV`, `StartProcess`,
+`InvokeMethod`) dan `powershell.exe` bawaan Windows.
 
-1. Cek `http://127.0.0.1:9222/json/version`. Bila tidak ada yang menjawab dan
-   `browser` = `chrome`/`msedge`, browser dijalankan otomatis dengan
-   `--remote-debugging-port=9222` dan profil terpisah di `%TEMP%` (profil Chrome harian
-   tidak tersentuh; Chrome versi baru memang menolak port debugging pada profil default).
-2. Buka tab baru (`Target.createTarget`), attach, lalu `Page.navigate` ke challenge.
-3. Tunggu tombol Start, tekan, lalu untuk tiap baris Excel jalankan JavaScript pengisi
-   form yang sama (cocokkan label, cadangan `ng-reflect-name`) dan Submit.
-4. Pesan hasil ditulis ke Output. Browser dibiarkan terbuka.
+Alur:
 
-Menjalankan:
+1. `ReadExcel` → data ditulis ke file tab-separated di `%TEMP%` (`WriteCSV`).
+2. Skrip PowerShell yang tertanam di workflow ditulis ke `%TEMP%\rpachallenge_cdp.ps1`
+   (`InvokeMethod File.WriteAllText`), lalu dijalankan dengan `StartProcess`
+   (`powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ...`).
+3. Skrip itu: cek `http://127.0.0.1:9222/json/version`; bila tidak ada yang menjawab,
+   menyalakan browser (`browserpath`, atau `chrome`/`msedge`) dengan
+   `--remote-debugging-port=9222` dan profil terpisah di `%TEMP%`; membuka tab baru,
+   menekan Start, mengisi tiap baris dengan JavaScript pengisi form (cocokkan label,
+   cadangan `ng-reflect-name`) dan Submit; menulis hasil ke file.
+4. Workflow menulis isi file hasil ke Output.
 
-1. Import `RPAChallenge_CDP.xaml` (atau import ulang `.rpaproj`).
-2. Buka workflow-nya di designer, lalu **simpan sekali** sebelum Play. Saat dibuka,
-   designer mengisi daftar namespace milik `InvokeCode`; tanpa langkah ini muncul error
-   "InvokeCode is missing namespaces".
-3. Play.
-
-Bila workflow tetap gagal dibuka (misalnya "XAML Node Stream: ..."), buat manual:
-`ReadExcel` (Filename = path challenge.xlsx, UseHeaderRow = True, DataSet = `ds`) →
-`Assign` `dt = ds.Tables(0)` → `InvokeCode` (Language VB) berisi kode dari
-`RPAChallenge_CDP.vb`. Buat juga variabel/argumen `site`, `browser`, `cdp` (String),
-`message` (String) dan `rounds` (Int32), karena kode itu memakainya.
+Menjalankan: Import `RPAChallenge_CDP.xaml`, isi argumen bila perlu, Play.
 
 Argumen tambahan:
 
 | Argumen | Default | Keterangan |
 | --- | --- | --- |
 | `browser` | `chrome` | `chrome`, `msedge` atau `lightpanda` |
+| `browserpath` | kosong | Path lengkap ke exe browser portable, mis. `chrome-headless-shell.exe`; bila diisi, `browser` diabaikan |
 | `cdp` | `http://127.0.0.1:9222` | Alamat port debugging |
 
 Hambatan yang mungkin:
 
-- Policy `RemoteDebuggingAllowed = false` di Chrome/Edge memblokir port debugging. Kalau
-  Chrome diblokir, coba `browser = msedge` (policy-nya terpisah), atau Lightpanda.
-- `InvokeCode` butuh assembly `OpenRPA.Script` (bawaan installer OpenRPA).
+- Policy `RemoteDebuggingAllowed = false` memblokir port debugging Chrome/Edge.
+- `-ExecutionPolicy Bypass` hanya berlaku untuk proses itu; bila IT mengunci execution
+  policy lewat Group Policy, skrip tidak akan jalan dan perlu izin IT.
+- Bila Output menulis "No result file", jalankan perintah yang tertera di pesan itu dari
+  cmd untuk melihat error PowerShell-nya.
 
 ### Dengan Lightpanda
 
@@ -186,9 +182,9 @@ OpenRPA.exe -workflowid RPAChallenge.xaml -excelfile "C:\data\challenge.xlsx"
 
 - Versi CDP: alur protokolnya (`/json/version` → `Target.createTarget` →
   `Target.attachToTarget` → `Page.navigate` → `Runtime.evaluate`) diuji di Linux dengan
-  klien yang meniru kode VB, terhadap tiruan form challenge (10 ronde, field diacak):
-  lolos 10/10 ronde di **Lightpanda** (nightly) dan di Chromium headless. Kode VB-nya
-  sendiri dan halaman challenge asli (Angular) belum diuji.
+  klien yang meniru skrip PowerShell-nya, terhadap tiruan form challenge (10 ronde, field diacak):
+  lolos 10/10 ronde di **Lightpanda** (nightly) dan di Chromium headless. Skrip PowerShell-nya
+  sendiri belum dijalankan, dan halaman challenge asli (Angular) belum diuji.
 
 - Lolos `validate_xaml.py` (0 error, 0 warning).
 - Script isi-form diuji di Chromium terhadap tiruan form challenge dengan urutan field
