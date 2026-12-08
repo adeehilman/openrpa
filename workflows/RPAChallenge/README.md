@@ -33,6 +33,16 @@ Skrip Python-nya tertanam di workflow dan ditulis ke `%TEMP%` setiap run, jadi t
 ada file yang perlu disalin. `webview/rpa_challenge_webview.py` adalah salinannya untuk
 dicoba manual.
 
+Hanya membuka halaman (untuk dikendalikan sendiri dengan activity OpenRPA, mis.
+**Open Application** + selector Windows, padanan Use Application di UiPath):
+
+```bat
+python rpa_challenge_webview.py --open-only
+```
+
+Jendela berjudul "RPA Challenge" tetap terbuka sampai ditutup. Mode ini tidak butuh
+file Excel maupun openpyxl.
+
 Skripnya bisa dicoba langsung tanpa OpenRPA:
 
 ```bat

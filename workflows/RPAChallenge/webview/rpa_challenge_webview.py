@@ -6,7 +6,12 @@ Windows 10/11, so nothing has to be installed with admin rights:
     python -m pip install --user pywebview openpyxl
 
 Usage:
+    python rpa_challenge_webview.py --open-only [--url URL] [--title TITLE]
     python rpa_challenge_webview.py challenge.xlsx [result.txt] [--url URL] [--keep-open]
+
+--open-only only opens the challenge in a window titled "RPA Challenge" and waits until
+the window is closed, so another tool (e.g. OpenRPA Open Application + Windows selectors)
+can drive the page. No Excel file and no openpyxl are needed in this mode.
 
 Reads the first sheet (row 1 = headers), opens the challenge, presses Start, fills the
 seven fields of every row by matching each input's label to the Excel header, presses
@@ -99,17 +104,28 @@ def run(window, rows, outcome, keep_open):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("excel")
+    ap.add_argument("excel", nargs="?")
     ap.add_argument("result", nargs="?")
     ap.add_argument("--url", default="https://rpachallenge.azurewebsites.net/")
+    ap.add_argument("--title", default="RPA Challenge", help="window title")
     ap.add_argument("--keep-open", action="store_true", help="leave the window open at the end")
+    ap.add_argument("--open-only", action="store_true",
+                    help="only open the page and wait until the window is closed")
     args = ap.parse_args()
+
+    if args.open_only:
+        import webview
+        webview.create_window(args.title, args.url, width=1280, height=900)
+        webview.start()
+        return
+    if not args.excel:
+        ap.error("give the Excel file, or use --open-only")
 
     outcome = {"ok": False, "rounds": 0, "message": ""}
     try:
         rows = read_rows(args.excel)
         import webview
-        window = webview.create_window("RPA Challenge", args.url, width=1280, height=900)
+        window = webview.create_window(args.title, args.url, width=1280, height=900)
         webview.start(run, (window, rows, outcome, args.keep_open))
     except Exception as e:
         outcome["message"] = "ERROR: %s" % e
