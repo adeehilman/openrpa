@@ -3,6 +3,9 @@
 Dim cdpBase As String = If(String.IsNullOrEmpty(cdp), "http://127.0.0.1:9222", cdp.TrimEnd("/"c))
 Dim exe As String = If(String.IsNullOrEmpty(browser), "chrome", browser.Trim().ToLower())
 If exe = "edge" Then exe = "msedge"
+' browserpath: full path to a portable browser, e.g. chrome-headless-shell.exe from the zip.
+Dim exePath As String = If(String.IsNullOrEmpty(browserpath), exe & ".exe", Environment.ExpandEnvironmentVariables(browserpath.Trim().Trim(""""c)))
+If Not String.IsNullOrEmpty(browserpath) AndAlso Not System.IO.File.Exists(exePath) Then Throw New Exception("browserpath not found: " & exePath)
 Dim http As New System.Net.WebClient()
 http.Proxy = Nothing
 http.Encoding = System.Text.Encoding.UTF8
@@ -17,16 +20,16 @@ Dim getWsUrl As Func(Of String) = Function()
     End Function
 wsUrl = getWsUrl()
 If wsUrl Is Nothing Then
-    If exe = "lightpanda" Then Throw New Exception("Lightpanda is not answering at " & cdpBase & ". Start it first: lightpanda serve --host 127.0.0.1 --port 9222")
+    If exe = "lightpanda" AndAlso String.IsNullOrEmpty(browserpath) Then Throw New Exception("Lightpanda is not answering at " & cdpBase & ". Start it first: lightpanda serve --host 127.0.0.1 --port 9222")
     Dim debugPort As String = New Uri(cdpBase).Port.ToString()
-    Dim profileDir As String = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openrpa-cdp-" & exe)
-    System.Diagnostics.Process.Start(exe & ".exe", "--remote-debugging-port=" & debugPort & " --user-data-dir=""" & profileDir & """ --no-first-run --no-default-browser-check about:blank")
+    Dim profileDir As String = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openrpa-cdp-" & System.IO.Path.GetFileNameWithoutExtension(exePath))
+    System.Diagnostics.Process.Start(exePath, "--remote-debugging-port=" & debugPort & " --user-data-dir=""" & profileDir & """ --no-first-run --no-default-browser-check about:blank")
     For i As Integer = 1 To 40
         System.Threading.Thread.Sleep(500)
         wsUrl = getWsUrl()
         If wsUrl IsNot Nothing Then Exit For
     Next
-    If wsUrl Is Nothing Then Throw New Exception(exe & " did not open its debugging port " & debugPort & ". A Group Policy (RemoteDebuggingAllowed) may block it; try browser = msedge or lightpanda.")
+    If wsUrl Is Nothing Then Throw New Exception(exePath & " did not open its debugging port " & debugPort & ". A Group Policy (RemoteDebuggingAllowed) may block it; try browser = msedge or lightpanda.")
 End If
 ' Lightpanda reports a ws url with its own host name; keep the host we connected to.
 Dim wsUri As New Uri(wsUrl)

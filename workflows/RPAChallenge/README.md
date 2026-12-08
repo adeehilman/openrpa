@@ -52,6 +52,28 @@ angka. Belum diuji di Windows/WebView2 dan di halaman challenge asli.
 
 ## Versi tanpa ekstensi (`RPAChallenge_CDP.xaml`)
 
+### Dengan Chrome Headless Shell (portable, tanpa admin)
+
+Chrome versi headless resmi dari Google dalam bentuk zip: cukup diekstrak, tanpa installer
+dan tanpa admin. Di PC lain cukup salin foldernya.
+
+1. Buka https://googlechromelabs.github.io/chrome-for-testing/ , bagian **Stable**, cari
+   baris `chrome-headless-shell` / `win64`, unduh zip-nya
+   (`chrome-headless-shell-win64.zip`). Alternatif bila ada Node.js:
+   `npx @puppeteer/browsers install chrome-headless-shell@stable`.
+2. Ekstrak ke `%USERPROFILE%\Tools\`, sehingga ada
+   `%USERPROFILE%\Tools\chrome-headless-shell-win64\chrome-headless-shell.exe`.
+3. Di OpenRPA, jalankan `RPAChallenge_CDP` dengan argumen
+   `browserpath` = `%USERPROFILE%\Tools\chrome-headless-shell-win64\chrome-headless-shell.exe`.
+   Workflow menyalakannya sendiri dengan port debugging 9222 dan profil di `%TEMP%`.
+4. Tidak ada jendela yang muncul; hasilnya di Output. Proses headless shell tetap hidup
+   setelah selesai (tutup lewat Task Manager bila perlu, atau biarkan dipakai run
+   berikutnya).
+
+Alur CDP-nya sudah diuji terhadap Chrome Headless Shell versi Linux pada tiruan form:
+10/10 ronde.
+
+
 Dipakai bila ekstensi OpenRPA tidak bisa dipasang (misalnya diblokir Group Policy).
 Workflow ini tetap `ReadExcel` → isi form, tetapi browser dikendalikan dari `InvokeCode`
 (VB) lewat port debugging browser (CDP), bukan lewat ekstensi:
