@@ -1,0 +1,62 @@
+name: Release OpenRPA.UIKit
+
+# Every push that changes the plugin or the launcher builds OpenRPA.UIKit.dll on a Windows
+# runner and publishes it as a GitHub Release (tag uikit-v1.0.<run number>).
+# The launcher (tools/launcher) on each developer PC checks these releases and installs
+# the newest DLL into the OpenRPA extensions folder before starting OpenRPA.
+
+on:
+  push:
+    branches: ['claude/**', 'master', 'main']
+    paths:
+      - 'OpenRPA.UIKit/**'
+      - 'tools/launcher/**'
+      - '.github/workflows/release-uikit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build OpenRPA.UIKit
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\OpenRPA.UIKit\"
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          msbuild "OpenRPA.UIKit\OpenRPA.UIKit.csproj" /restore /m /v:minimal `
+            /p:Configuration=Release /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" `
+            "/p:Version=$env:VERSION" "/p:InformationalVersion=$env:VERSION+$sha"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          $dll = "out\OpenRPA.UIKit\OpenRPA.UIKit.dll"
+          (Get-Item $dll).VersionInfo | Format-List FileVersion, ProductVersion
+          Compress-Archive -Path $dll -DestinationPath release\OpenRPA.UIKit.zip
+          Compress-Archive -Path tools\launcher\* -DestinationPath release\OpenRPA-Launcher.zip
+          "### OpenRPA.UIKit $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1KB)) KB)" } | Out-File $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "uikit-v$env:VERSION"
+          $notes = "OpenRPA.UIKit $env:VERSION from commit ${{ github.sha }} on ${{ github.ref_name }}.`n`n" +
+                   "Install: run Start-OpenRPA.cmd from OpenRPA-Launcher.zip, or copy OpenRPA.UIKit.dll to Documents\OpenRPA\extensions and restart OpenRPA."
+          gh release create $tag release\OpenRPA.UIKit.zip release\OpenRPA-Launcher.zip `
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" `
+            --title "OpenRPA.UIKit $env:VERSION" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

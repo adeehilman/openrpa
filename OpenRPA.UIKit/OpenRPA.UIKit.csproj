@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <AssemblyName>OpenRPA.UIKit</AssemblyName>
+    <RootNamespace>OpenRPA.UIKit</RootNamespace>
+    <Product>OpenRPA</Product>
+    <Description>UiPath-style targeting for OpenRPA: Set Text with strict, fuzzy and anchor targeting</Description>
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+    <!-- CI overrides this with /p:Version=1.0.<run number> -->
+    <Version>1.0.0</Version>
+    <Platforms>AnyCPU;x86</Platforms>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Already shipped with the installed OpenRPA: compile against them, do not ship copies. -->
+    <ProjectReference Include="..\OpenRPA.Interfaces\OpenRPA.Interfaces.csproj" />
+    <ProjectReference Include="..\OpenRPA.Windows\OpenRPA.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Activities" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Activities.Presentation" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+</Project>
