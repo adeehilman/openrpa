@@ -120,6 +120,8 @@ try {
         @{ tag = $latest.tag_name; installed_at = (Get-Date).ToString("s"); file_version = (Get-Item $dll_target).VersionInfo.FileVersion } |
             ConvertTo-Json | Set-Content $state_file -Encoding UTF8
         Say "Updated plugin   : $installed_tag -> $($latest.tag_name)" "Green"
+        $whatsnew = ($latest.body -split "`n" | Where-Object { $_ -like "What's new:*" } | Select-Object -First 1)
+        if ($whatsnew) { Say $whatsnew.Trim() "Green" }
     }
 } catch {
     Say "Update check skipped: $($_.Exception.Message)" "Yellow"

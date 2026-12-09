@@ -52,9 +52,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           $tag = "uikit-v$env:VERSION"
-          $notes = "OpenRPA.UIKit $env:VERSION from commit ${{ github.sha }} on ${{ github.ref_name }}.`n`n" +
+          $whatsnew = if ($env:COMMIT_MSG) { ($env:COMMIT_MSG -split "`n")[0] } else { "Manual build" }
+          $notes = "What's new: $whatsnew`n`n" +
+                   "OpenRPA.UIKit $env:VERSION from commit ${{ github.sha }} on ${{ github.ref_name }}.`n`n" +
                    "Install: run Start-OpenRPA.cmd from OpenRPA-Launcher.zip, or copy OpenRPA.UIKit.dll to Documents\OpenRPA\extensions and restart OpenRPA."
           gh release create $tag release\OpenRPA.UIKit.zip release\OpenRPA-Launcher.zip `
             --repo "${{ github.repository }}" --target "${{ github.sha }}" `
