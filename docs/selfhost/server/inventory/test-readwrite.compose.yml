@@ -1,0 +1,42 @@
+# UJI SEMENTARA: OpenCore dengan MongoDB ber-auth, user aplikasi hanya role readWrite di DB openrpa_poc.
+name: openflow-test
+services:
+  mongo:
+    image: mongo:7.0
+    entrypoint: ["bash","-c","head -c 756 /dev/urandom | base64 > /tmp/key && chmod 400 /tmp/key && chown 999:999 /tmp/key && exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/key --bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${ROOT_PASS}
+    networks: [t]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh -u root -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet --eval '
+          try { if (rs.status().myState !== 1) quit(1) }
+          catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}); quit(1) }'
+      interval: 5s
+      retries: 30
+      start_period: 15s
+  rabbitmq:
+    image: rabbitmq:3.13
+    hostname: rabbitmq
+    environment: { RABBITMQ_DEFAULT_USER: of, RABBITMQ_DEFAULT_PASS: "${RMQ_PASS}" }
+    networks: [t]
+    healthcheck: { test: ["CMD","rabbitmq-diagnostics","-q","ping"], interval: 10s, retries: 12, start_period: 20s }
+  api:
+    image: openiap/openflow:1.5.12.70
+    command: ["index.js"]
+    profiles: [app]
+    networks: [t]
+    environment:
+      domain: rpa.test.local
+      protocol: https
+      port: "3000"
+      mongodb_url: mongodb://ofapp:${APP_PASS}@mongo:27017/openrpa_poc?replicaSet=rs0&authSource=openrpa_poc
+      mongodb_db: openrpa_poc
+      amqp_url: amqp://of:${RMQ_PASS}@rabbitmq?frameMax=0x2000
+      aes_secret: ${AES}
+      enable_analytics: "false"
+networks:
+  t: { name: openflow-test }

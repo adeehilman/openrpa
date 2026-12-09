@@ -1,0 +1,99 @@
+# OpenFlow (OpenIAP OpenCore) self-host PoC
+# Basis: https://github.com/open-rpa/docker/blob/main/docker-compose.yml (file resmi "normal")
+# Perbedaan dari file resmi (alasan lengkap di RESEARCH.md):
+#   - Tanpa Traefik: TLS dan routing hostname dilakukan Cloudflare Tunnel -> 1 port HTTP lokal.
+#   - Versi image di-pin (file resmi memakai :latest / tanpa tag).
+#   - Port hanya di-bind ke 127.0.0.1. Debugger Node (--inspect :5858) dimatikan dan tidak di-publish.
+#   - docker.sock TIDAK di-mount ke api (hanya perlu untuk menjalankan agent/Node-RED, fase 4).
+#   - Replica set MongoDB di-initiate oleh healthcheck (pengganti service "mongosetup" yang
+#     di file resmi butuh "up" dua kali).
+#   - Rahasia (aes_secret, cookie_secret, password RabbitMQ) dari .env, bukan nilai contoh.
+name: openflow-poc
+
+services:
+  mongodb:
+    image: mongo:${MONGO_VERSION}
+    command: ["--bind_ip_all", "--replSet", "rs0"]
+    restart: unless-stopped
+    volumes:
+      - mongodb_data:/data/db
+    networks: [openflow]
+    healthcheck:
+      # Inisialisasi replica set sekali (idempotent), lalu sehat jika node ini PRIMARY.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { if (rs.status().myState !== 1) quit(1) }
+          catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongodb:27017"}]}); quit(1) }
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:${RABBITMQ_VERSION}
+    hostname: rabbitmq          # nama node tetap, supaya data di volume tetap terbaca setelah recreate
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks: [openflow]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  api:
+    image: openiap/openflow:${OPENFLOW_VERSION}
+    # Default image: node --inspect=0.0.0.0:5858 index.js  -> debugger tanpa auth. Dimatikan.
+    command: ["index.js"]
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      # Satu-satunya port yang di-expose: untuk Cloudflare Tunnel di mesin yang sama.
+      - "127.0.0.1:${HTTP_PORT}:3000"
+    networks: [openflow]
+    environment:
+      # URL publik (dipakai untuk link, OIDC, wsurl yang dikirim ke client).
+      # TLS diterminasi Cloudflare; container sendiri HTTP di port 3000.
+      domain: ${PUBLIC_DOMAIN}
+      protocol: https
+      port: "3000"
+      mongodb_url: mongodb://mongodb:27017/?replicaSet=rs0
+      mongodb_db: openflow
+      amqp_url: amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq?frameMax=0x2000
+      aes_secret: ${AES_SECRET}
+      cookie_secret: ${COOKIE_SECRET}
+      oidc_cookie_key: ${OIDC_COOKIE_KEY}
+      # Statistik anonim ke OpenIAP (default true). Dimatikan untuk PoC; lihat RESEARCH.md.
+      enable_analytics: ${ENABLE_ANALYTICS}
+    healthcheck:
+      # Image distroless (tanpa sh/curl): cek pakai node.
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - "require('http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  mongodb_data:
+  rabbitmq_data:
+
+networks:
+  openflow:
+    name: openflow-poc

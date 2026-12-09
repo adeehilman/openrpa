@@ -1,0 +1,101 @@
+name: openflow-poc
+services:
+  api:
+    restart: unless-stopped
+    command:
+      - index.js
+    environment:
+      aes_secret: <rahasia>
+      amqp_url: amqp://openflow:<rahasia>@rabbitmq?frameMax=0x2000
+      cookie_secret: <rahasia>
+      domain: openrpa.adehilman.my.id
+      enable_analytics: "false"
+      mongodb_db: openflow
+      mongodb_url: mongodb://mongodb:27017/?replicaSet=rs0
+      oidc_cookie_key: <rahasia>
+      port: "3000"
+      protocol: https
+    image: openiap/openflow:1.5.12.70
+    networks:
+      openflow: null
+    depends_on:
+      mongodb:
+        condition: service_healthy
+        required: true
+      rabbitmq:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - require('http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))
+      timeout: 10s
+      interval: 15s
+      retries: 10
+      start_period: 1m0s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 3000
+        published: "8480"
+        protocol: tcp
+  mongodb:
+    restart: unless-stopped
+    command:
+      - --bind_ip_all
+      - --replSet
+      - rs0
+    image: mongo:7.0
+    networks:
+      openflow: null
+    volumes:
+      - type: volume
+        source: mongodb_data
+        target: /data/db
+        volume: {}
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - 'try { if (rs.status().myState !== 1) quit(1) } catch (e) { rs.initiate({_id:
+          "rs0", members: [{_id: 0, host: "mongodb:27017"}]}); quit(1) }'
+      timeout: 10s
+      interval: 10s
+      retries: 12
+      start_period: 20s
+  rabbitmq:
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_PASS: <rahasia>
+      RABBITMQ_DEFAULT_USER: openflow
+    hostname: rabbitmq
+    image: rabbitmq:3.13
+    networks:
+      openflow: null
+    volumes:
+      - type: volume
+        source: rabbitmq_data
+        target: /var/lib/rabbitmq
+        volume: {}
+    healthcheck:
+      test:
+        - CMD
+        - rabbitmq-diagnostics
+        - -q
+        - ping
+      timeout: 10s
+      interval: 15s
+      retries: 10
+      start_period: 30s
+networks:
+  openflow:
+    name: openflow-poc
+volumes:
+  mongodb_data:
+    name: openflow-poc_mongodb_data
+  rabbitmq_data:
+    name: openflow-poc_rabbitmq_data
