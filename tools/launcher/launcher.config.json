@@ -1,0 +1,8 @@
+{
+  "serverUrl": "wss://openrpa.adehilman.my.id/",
+  "mode": "agent",
+  "shortcutName": "OpenRPA Robot",
+  "updateSource": "github",
+  "repo": "adeehilman/openrpa",
+  "openrpaPath": ""
+}

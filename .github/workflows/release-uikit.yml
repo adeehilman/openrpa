@@ -11,6 +11,7 @@ on:
     paths:
       - 'OpenRPA.UIKit/**'
       - 'tools/launcher/**'
+      - 'tools/launcher-tests/**'
       - '.github/workflows/release-uikit.yml'
   workflow_dispatch:
 
@@ -35,6 +36,13 @@ jobs:
           msbuild "OpenRPA.UIKit\OpenRPA.UIKit.csproj" /restore /m /v:minimal `
             /p:Configuration=Release /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" `
             "/p:Version=$env:VERSION" "/p:InformationalVersion=$env:VERSION+$sha"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test launcher (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $dll = Join-Path $env:GITHUB_WORKSPACE "out\OpenRPA.UIKit\OpenRPA.UIKit.dll"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher-tests\Test-Launcher.ps1 -Dll $dll
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package
