@@ -16,8 +16,8 @@ Detail komponen dan bukti: [TECH-STACK.md](TECH-STACK.md).
 | OpenCore versi | `openiap/openflow:1.5.12.70` (= versi app.openiap.io), digest `sha256:d85fcd66…9175f` | sama (pin tag + digest) | sama |
 | MongoDB versi + replica set | 7.0.50, replica set `rs0` 1 node, tanpa auth (hanya network internal) | ≥ 7.0, replica set (boleh 1 node), auth, user `readWrite` di DB khusus | ≥ 7.0, replica set **3 node** disarankan untuk HA ([Deployment Models](https://docs.openiap.io/docs/architecture/Deployment%20Models%20&%20Environments.html)) |
 | RabbitMQ versi / tidak dipakai | 3.13.7, 1 node, user non-default | 3.13, 1 node (wajib, lihat TECH-STACK §2c) | 3.13, 1 node; cluster bila butuh HA |
-| Port masuk | Tidak ada port ke LAN. `127.0.0.1:8480 → 3000` untuk Cloudflare Tunnel (TLS di Cloudflare) | **TCP 443** dari subnet PC developer/robot ke reverse proxy. 27017/5672/3000 internal saja | sama |
-| Internet keluar | Operasional: tidak ada koneksi keluar dari api (snapshot). Saat update: Docker Hub | Tidak perlu saat operasional. Update: `registry-1.docker.io` atau registry mirror internal | sama |
+| Port masuk | Tidak ada port ke LAN. `127.0.0.1:8480 → 3000` untuk Cloudflare Tunnel (TLS di Cloudflare) | **TCP 443** (HTTPS, disarankan) atau **TCP 80** (HTTP) dari subnet PC developer/robot. 27017/5672/3000 internal saja | sama |
+| Internet keluar | Operasional: tidak ada koneksi keluar dari api (snapshot). Saat update: Docker Hub | **Tidak wajib.** Operasional tanpa internet. Update: file image (`docker save`/`docker load`), registry mirror internal, atau Docker Hub | sama |
 
 Catatan pembacaan CPU: angka `docker stats` dihitung per core (100% = 1 core penuh). Lonjakan idle berasal dari housekeeping/heartbeat.
 

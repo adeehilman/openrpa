@@ -44,7 +44,8 @@ supaya setup ini bisa direplikasi di server perusahaan.
    d. Komponen lain (Node-RED, agent, grafana/otel, dsb.): mana yang wajib untuk Fase 1–3
       (developer publish, user menjalankan robot), mana yang bisa ditunda.
    e. Jaringan: port yang perlu dibuka dari PC client, path WebSocket yang dipakai OpenRPA,
-      kebutuhan HTTPS/sertifikat, dan akses internet yang dibutuhkan (operasional vs saat update).
+      apakah HTTPS/sertifikat wajib atau opsional (uji `ws://` bila memungkinkan), dan apakah server bisa
+      berjalan dan di-update sepenuhnya tanpa internet (operasional vs saat update).
    f. Lisensi: fitur apa yang gratis, dan apakah ada yang kita pakai yang butuh lisensi berbayar.
 4. Kompatibilitas client:
    - uji OpenRPA 1.4.57 dengan `wsurl` ke server ini: login, simpan workflow, buka lagi,

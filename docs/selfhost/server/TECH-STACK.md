@@ -17,7 +17,8 @@ Cara membaca bukti:
 | **MongoDB ≥ 7.0, replica set** | **Wajib** | Satu-satunya database yang didukung. Replica set wajib (change streams). 6.0 terbukti error |
 | **RabbitMQ** 3.x | **Wajib** (praktis) | Server tetap start tanpa RabbitMQ, tapi antrean robot (invoke dari web/Node-RED/jadwal, role robot) bergantung padanya |
 | Docker Engine + Compose | **Sangat disarankan** | Satu-satunya cara instalasi produksi yang didokumentasikan; versi 1.5.12.70 hanya tersedia sebagai image |
-| Reverse proxy TLS (Traefik/nginx/IIS ARR/load balancer) | **Wajib di perusahaan** | Untuk HTTPS + WebSocket di 443. Di PoC peran ini diambil Cloudflare Tunnel |
+| Reverse proxy TLS (Traefik/nginx/IIS ARR/load balancer) | **Disarankan** (wajib bila memakai HTTPS) | Untuk HTTPS + WebSocket di 443. Tanpa HTTPS, OpenCore bisa melayani HTTP langsung di port 80 (§2f). Di PoC peran ini diambil Cloudflare Tunnel |
+| Akses internet | **Tidak wajib** | Operasional tanpa internet. Pasang/update lewat file image atau registry internal (§2f) |
 | Node-RED / agent | Opsional, **tunda ke Fase 4** | Untuk jadwal & trigger. Butuh Traefik + wildcard DNS + akses Docker socket |
 | Grafana / OpenTelemetry (stack premium) | **Tidak dipakai** | Fitur berlisensi |
 | Redis (cache) | **Tidak dipakai** | Opsional; default cache in-memory |
@@ -138,18 +139,41 @@ Sumber daya RabbitMQ terukur: ±132–165 MiB RAM idle, 0.2 MB volume.
 
 | Item | Nilai | Bukti |
 |---|---|---|
-| Port masuk dari PC client | **TCP 443** (HTTPS + WebSocket) ke server/reverse proxy | Semua lalu lintas OpenRPA lewat satu host |
+| Port masuk dari PC client | **TCP 443** (HTTPS + WebSocket), atau **TCP 80** bila memakai HTTP biasa (§2f) | Semua lalu lintas OpenRPA lewat satu host |
 | Path WebSocket OpenRPA 1.4.57 | `wss://<host>/` (root `/`) | [uji] upgrade ke `/` → `101 Switching Protocols` (lokal dan lewat `https://openrpa.adehilman.my.id/`); [kode OpenRPA `Config.cs:18`] `wsurl` |
 | Endpoint HTTP yang dipanggil OpenRPA | `/config`, `/AddTokenRequest` (POST), `/Login?key=…` (dibuka di browser), `/GetTokenRequest?key=…` | [kode OpenRPA `global.cs:45`, `RobotInstance.cs:1230–1244`] |
 | Client protokol baru (opsional) | `/ws/v2` (WebSocket), `/api/v2` (REST), gRPC 50051 | [uji] `/ws/v2` → 101; gRPC tidak dipakai OpenRPA 1.4.57 |
 | Port internal (jangan dibuka ke LAN) | 3000 (api di belakang proxy), 27017, 5672 | |
 | Reverse proxy | Harus meneruskan header `Upgrade`/`Connection`, `Host`, `X-Forwarded-Proto`; timeout idle > interval ping | Server ping client tiap 10 s (`ping_clients_interval` default 10000 ms) dan memutus client setelah 60 s tanpa respons (`client_heartbeat_timeout`) ([Configuration Values]) |
-| HTTPS/sertifikat | Wajib untuk `wss://`. Sertifikat dari CA internal harus dipercaya Windows (GPO) | URL publik OpenCore hanya port 80/443 ([docs DockerCompose: "Only port 80 or 443 is supported"]) |
+| HTTPS/sertifikat | **Opsional, disarankan.** Bila memakai `wss://`, sertifikat dari CA internal harus dipercaya Windows (GPO). Tanpa HTTPS: `ws://` di port 80 (§2f) | URL publik OpenCore hanya port 80/443 ([docs DockerCompose: "Only port 80 or 443 is supported"]) |
 | DNS | 1 nama (A record). Wildcard `*.<nama>` hanya untuk agent/Node-RED (Fase 4) | [docs DockerCompose: custom domain names] |
 | Internet saat operasional | **Tidak diperlukan** | [uji] snapshot koneksi container api: hanya ke MongoDB (27) dan RabbitMQ (1), tidak ada koneksi keluar. `enable_analytics=false`. Pemantauan lebih panjang **belum dilakukan** |
-| Internet saat update | `registry-1.docker.io` (+ CDN Docker Hub) untuk menarik image, atau registry mirror internal | |
+| Internet saat update | **Tidak wajib.** Image bisa dibawa sebagai file (`docker save`/`docker load`) atau lewat registry mirror internal. Bila ada internet: `registry-1.docker.io` (+ CDN Docker Hub) | §2f |
 
-### f. Lisensi
+### f. Jaringan terisolasi (tanpa internet) dan HTTPS opsional
+
+**Jawaban: bisa berjalan penuh di jaringan internal tanpa internet. HTTPS disarankan, tapi tidak wajib.** Ini salah satu kelebihan utama dibanding UiPath Automation Cloud.
+
+| Kebutuhan | Cara tanpa internet | Bukti |
+|---|---|---|
+| Operasional sehari-hari | Tidak ada koneksi keluar. `enable_analytics=false` | [uji] snapshot koneksi container api (§2e) |
+| Pasang/update image server | `docker save` di mesin yang punya internet → salin file `.tar` → `docker load` di server; atau registry mirror internal | Fitur standar Docker |
+| Installer OpenRPA (MSI) | Dari share internal | — |
+| Update plugin di PC | Launcher v2 `updateSource` = folder/share internal (`latest.json` + zip) | [uji CI] `tools/launcher-tests/Test-Launcher.ps1` langkah 5 |
+| Build plugin | GitHub Actions butuh internet. Alternatif: build dengan msbuild di PC developer atau build server internal, lalu taruh di share | — |
+| Login | Login lokal OpenCore, atau ADFS internal. Azure AD/Entra ID butuh internet | — |
+
+**Pilihan HTTPS**
+
+| Opsi | Setting | Kapan dipakai | Konsekuensi |
+|---|---|---|---|
+| A. HTTP biasa (`ws://`) | OpenCore: `protocol=http`, port 80. PC: `wsurl = ws://rpa.perusahaan.local/` | PoC, atau LAN yang sudah tertutup/tersegmentasi | Tanpa sertifikat dan tanpa reverse proxy. Token login dan password lewat jaringan **tanpa enkripsi**: perangkat lain di segmen yang sama bisa menyadapnya. **Belum diuji end-to-end** |
+| B. HTTPS dengan CA internal (`wss://`) | Reverse proxy + sertifikat dari CA internal, dipercaya PC lewat GPO | **Disarankan untuk produksi** | Perlu sertifikat dan reverse proxy. Lalu lintas terenkripsi |
+| C. HTTPS self-signed | Reverse proxy + sertifikat buatan sendiri | Hindari | Setiap PC harus mengimpor sertifikat secara manual |
+
+Dasar opsi A: OpenRPA mengubah `ws://` menjadi `http://` saat memanggil server (`OpenRPA.Interfaces/global.cs:42-43`), dan launcher v2 menerima `ws://` maupun `wss://`. OpenCore hanya mendukung port 80 atau 443 untuk URL publiknya ([docs DockerCompose]), jadi HTTP memakai port 80.
+
+### g. Lisensi
 
 | Fitur | Gratis? | Dipakai di PoC? |
 |---|---|---|

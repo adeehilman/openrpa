@@ -2,7 +2,7 @@
 
 **Tujuan.** Menjalankan orchestrator RPA open source (OpenIAP OpenCore 1.5.12.70) di jaringan internal, pengganti UiPath Orchestrator.
 Developer RPA menyimpan workflow ke server; PC robot mengambil dan menjalankannya.
-Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS internal; tidak perlu akses dari internet.
+Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS internal. **Bisa berjalan penuh tanpa internet** (TECH-STACK §2f); HTTPS disarankan tapi opsional.
 
 ## A. Server aplikasi
 
@@ -11,7 +11,7 @@ Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS intern
 | A1 | VM Linux x86-64 | 2 vCPU / 4 GB RAM / 40 GB SSD (≤ 10 robot); 4 vCPU / 8 GB / 100 GB (≤ 50 robot). CPU harus mendukung **AVX** (syarat MongoDB ≥ 5) | Wajib |
 | A2 | Docker Engine + Docker Compose v2 | Cara instalasi resmi OpenCore. Versi yang kami pakai hanya tersedia sebagai image Docker | Wajib (lihat pertanyaan Q1) |
 | A3 | Akun Linux untuk tim RPA | Anggota grup `docker`, tanpa sudo penuh | Wajib |
-| A4 | Akses keluar ke `registry-1.docker.io` saat instalasi/update | Atau registry mirror internal (Harbor/Nexus/Artifactory) yang mem-proxy Docker Hub. Image: `openiap/openflow`, `mongo`, `rabbitmq` | Wajib saat instal/update saja |
+| A4 | Cara membawa image saat instalasi/update | Pilih salah satu: (a) file image `docker save`/`docker load` yang dibawa tim RPA, tanpa internet; (b) registry mirror internal (Harbor/Nexus/Artifactory); (c) akses keluar ke `registry-1.docker.io`. Image: `openiap/openflow`, `mongo`, `rabbitmq` | Wajib salah satu, saat instal/update saja |
 | A5 | Tidak ada akses internet saat operasional | Telemetri dimatikan (`enable_analytics=false`) | — |
 
 ## B. Database
@@ -38,9 +38,9 @@ Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS intern
 |---|---|---|---|
 | D1 | Nama DNS internal | Satu A record, mis. `rpa.perusahaan.local` → IP VM / load balancer | Wajib |
 | D2 | Wildcard DNS `*.rpa.perusahaan.local` | Hanya untuk Fase 4 (Node-RED/agent di server) | Tunda |
-| D3 | Sertifikat TLS untuk `rpa.perusahaan.local` | Dari CA internal; CA dipercaya semua PC Windows (GPO). Format PEM (crt + key) untuk reverse proxy | Wajib |
-| D4 | Firewall masuk | **TCP 443** dari subnet PC developer RPA dan PC robot ke VM. Tidak ada port lain dari LAN | Wajib |
-| D5 | Reverse proxy / load balancer (jika memakai milik perusahaan) | Harus meneruskan WebSocket (header `Upgrade`/`Connection`), `Host`, `X-Forwarded-Proto: https`; idle timeout ≥ 120 detik; tanpa buffering untuk path `/` | Wajib bila dipakai |
+| D3 | Sertifikat TLS untuk `rpa.perusahaan.local` | Dari CA internal; CA dipercaya semua PC Windows (GPO). Format PEM (crt + key) untuk reverse proxy. Tanpa sertifikat: HTTP biasa di port 80, lalu lintas tidak terenkripsi (TECH-STACK §2f) | Disarankan |
+| D4 | Firewall masuk | **TCP 443** (HTTPS) atau **TCP 80** (HTTP) dari subnet PC developer RPA dan PC robot ke VM. Tidak ada port lain dari LAN | Wajib |
+| D5 | Reverse proxy / load balancer (jika memakai HTTPS atau milik perusahaan) | Harus meneruskan WebSocket (header `Upgrade`/`Connection`), `Host`, `X-Forwarded-Proto: https`; idle timeout ≥ 120 detik; tanpa buffering untuk path `/` | Wajib bila dipakai |
 | D6 | Proxy web kantor / SSL inspection | Kecualikan `rpa.perusahaan.local` dari proxy & SSL inspection di PC client | Wajib bila ada proxy |
 | D7 | Port internal (tidak dibuka ke LAN) | 3000 (api), 27017 (MongoDB), 5672 (RabbitMQ) hanya dalam VM / network Docker | Info |
 
@@ -61,7 +61,7 @@ Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS intern
 | F2 | Izinkan DLL plugin di folder instalasi OpenRPA per-user | Plugin internal (mis. OpenRPA.UIKit) dari repo tim RPA | Wajib |
 | F3 | Izinkan launcher PowerShell | Execution policy yang mengizinkan skrip launcher bertanda tangan (`RemoteSigned`/`AllSigned`) atau whitelist AppLocker/WDAC untuk skripnya | Wajib |
 | F4 | Pengecualian antivirus/EDR (bila perlu) | Folder OpenRPA per-user (`%LOCALAPPDATA%`/`%APPDATA%\OpenRPA`, `Documents\OpenRPA`), karena RPA melakukan input keyboard/mouse otomatis | Kemungkinan |
-| F5 | Akses HTTPS ke `rpa.perusahaan.local` | D4 + D6 | Wajib |
+| F5 | Akses ke `rpa.perusahaan.local` (HTTPS 443 atau HTTP 80) | D4 + D6 | Wajib |
 | F6 | Robot unattended: auto-login sesi Windows, layar tidak terkunci saat jadwal | Fase 4 | Tunda |
 
 ## G. Operasional
@@ -82,10 +82,10 @@ Dasar teknis dan bukti: TECH-STACK.md, SPEC.md. Semua akses lewat LAN/DNS intern
 | Q3 | Database perusahaan jenis apa? Jika MongoDB: versi berapa, replica set atau bukan, bisa buat DB + user `readWrite` khusus? | Hanya MongoDB ≥ 7.0 replica set yang bisa dipakai |
 | Q4 | Ada RabbitMQ perusahaan? Boleh pakai vhost sendiri, atau kami jalankan di VM sendiri? | RabbitMQ wajib |
 | Q5 | Reverse proxy/load balancer apa yang standar (F5, nginx, IIS ARR, HAProxy)? Mendukung WebSocket? | OpenRPA memakai WebSocket persisten |
-| Q6 | Sertifikat dari CA internal: siapa yang menerbitkan, format apa, berapa lama berlaku? | `wss://` wajib sertifikat yang dipercaya PC |
+| Q6 | Apakah lalu lintas di LAN wajib terenkripsi? Jika ya: siapa yang menerbitkan sertifikat CA internal, format apa, berapa lama berlaku? | `wss://` butuh sertifikat yang dipercaya PC. Tanpa HTTPS juga bisa, tapi tidak terenkripsi |
 | Q7 | Ada proxy/SSL inspection di PC client? | Bisa memutus WebSocket/login |
 | Q8 | Kebijakan PowerShell & DLL tidak bertanda tangan di PC (AppLocker/WDAC)? Perlu code signing? | Launcher & plugin OpenRPA |
-| Q9 | Akses keluar ke Docker Hub atau harus lewat registry mirror? | Instalasi & update |
+| Q9 | Server boleh akses Docker Hub, harus lewat registry mirror, atau sepenuhnya tanpa internet (image dibawa sebagai file)? | Instalasi & update |
 | Q10 | SSO: Azure AD/Entra ID atau ADFS? Boleh app registration? | Login tanpa password lokal (opsional) |
 | Q11 | Kebijakan backup & retensi, lokasi backup? | G1 |
 | Q12 | Untuk robot unattended: boleh akun Windows khusus robot dengan auto-login? | Fase 4 |
