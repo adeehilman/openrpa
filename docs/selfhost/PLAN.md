@@ -11,8 +11,8 @@ PoC dijalankan di **server rumah** (Docker + Cloudflare Tunnel). Kalau berhasil,
 ## Arsitektur target
 
 ```
-                   Internet / jaringan kantor
-                              │  HTTPS + WebSocket (wss)
+                   Jaringan kantor (internet tidak wajib)
+                              │  WebSocket: wss (HTTPS, disarankan) atau ws (HTTP)
                               ▼
                Cloudflare Tunnel  ──  rpa.<domain>  (disiapkan terpisah)
                               │  HTTP ke container

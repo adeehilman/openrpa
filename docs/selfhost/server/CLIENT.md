@@ -52,8 +52,8 @@ Robot attended (user klik Play sendiri, login lewat browser): seperti di atas ta
 
 | Item | Nilai |
 |---|---|
-| Koneksi | TCP 443 ke server (HTTPS + WebSocket). Endpoint yang dipakai: `/config`, `/AddTokenRequest`, `/Login?key=…` (browser), `/GetTokenRequest?key=…`, WebSocket `/` |
-| Sertifikat | Harus dipercaya Windows (CA internal via GPO). OpenRPA (.NET) memakai trust store Windows |
+| Koneksi | TCP 443 ke server (HTTPS + WebSocket), atau TCP 80 bila server memakai HTTP biasa (`wsurl` = `ws://…`). Endpoint yang dipakai: `/config`, `/AddTokenRequest`, `/Login?key=…` (browser), `/GetTokenRequest?key=…`, WebSocket `/` |
+| Sertifikat | Hanya bila memakai `wss://`: harus dipercaya Windows (CA internal via GPO). OpenRPA (.NET) memakai trust store Windows. Dengan `ws://` tidak perlu sertifikat |
 | Proxy kantor | Bila ada proxy/SSL inspection: host server harus di-bypass, atau proxy harus mengizinkan WebSocket |
 | Browser | Untuk web login (default). Tidak perlu jika `noweblogin: true` |
 | Admin Windows | Tidak perlu (MSI per-user) |
@@ -103,7 +103,7 @@ Saya lengkapi §4 dan SPEC.md (beban) dari hasil itu.
 
 | Gejala | Kemungkinan | Cek |
 |---|---|---|
-| Status bar diam di `Connecting to wss://…` | DNS/port 443/sertifikat/proxy | Buka `https://<server>/config` di browser PC yang sama |
+| Status bar diam di `Connecting to …` | DNS/port 443 atau 80/sertifikat/proxy | Buka `https://<server>/config` (atau `http://` untuk `ws://`) di browser PC yang sama |
 | Browser login membuka domain lain | `domain` di server salah | `/config` → `wsurl` harus sama dengan `wsurl` di PC |
 | Masih terhubung ke app.openiap.io | File `settings.json` yang diedit salah, atau OpenRPA masih jalan saat edit | §1; cek `OpenRPA.exe` di Task Manager |
 | Agent: daftar workflow kosong | Workflow belum diberi permission ke role robot | Langkah A7 |

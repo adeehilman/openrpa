@@ -24,10 +24,10 @@ Diisi dari hasil PoC di server rumah (`SPEC.md` dari sesi setup). Angka-angka di
 | Item | Nilai |
 |---|---|
 | Hostname | misalnya `rpa.perusahaan.local` (DNS internal) |
-| Sertifikat | HTTPS dari CA internal, dipercaya PC Windows lewat GPO |
-| Port masuk | 443 (HTTPS + WebSocket) dari jaringan PC user/developer saja |
+| Sertifikat | Opsional, disarankan: HTTPS dari CA internal, dipercaya PC Windows lewat GPO. Tanpa HTTPS: HTTP biasa di port 80 |
+| Port masuk | 443 (HTTPS + WebSocket) atau 80 (HTTP) dari jaringan PC user/developer saja |
 | Port keluar | `<kosong / registry image saat update>` |
-| Internet | Tidak wajib untuk operasional. Hanya saat menarik image untuk update |
+| Internet | Tidak wajib. Operasional tanpa internet; update bisa lewat file image atau registry internal |
 
 ## PC client
 
