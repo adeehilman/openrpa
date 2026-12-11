@@ -80,9 +80,11 @@ python3 -I .claude/skills/openrpa/scripts/gen_activities.py .   # replace the ta
 
 ## Known gaps versus UiPath (say so instead of inventing features)
 
-- No visual anchor ("Anchor Base"), no fuzzy selector, no Object Repository.
-  Available instead: `From` (search inside a parent element) and `*` wildcards in
-  selector values.
+- No Object Repository. Core OpenRPA has no fuzzy selector or anchors; this fork's
+  `OpenRPA.UIKit` plugin adds UiPath-style Use Application/Browser, Click, Type Into,
+  Get Text, Check App State and Keyboard Shortcuts with Strict/Fuzzy/Anchor targeting
+  (Windows UI Automation only; see `OpenRPA.UIKit/README.md`). Without UIKit use `From`
+  (search inside a parent element) and `*` wildcards in selector values.
 - No native Invoke VBA: use the recipe in recipes.md.
 - No Exchange/Graph mail activities: Outlook desktop (COM) only.
 - No central credential vault equal to Orchestrator Credentials.

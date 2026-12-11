@@ -1,0 +1,19 @@
+<sap:ActivityDesigner x:Class="OpenRPA.UIKit.Designers.GetTextDesigner"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:s="clr-namespace:System;assembly=mscorlib"
+    xmlns:sap="clr-namespace:System.Activities.Presentation;assembly=System.Activities.Presentation"
+    xmlns:sapv="clr-namespace:System.Activities.Presentation.View;assembly=System.Activities.Presentation"
+    xmlns:sapc="clr-namespace:System.Activities.Presentation.Converters;assembly=System.Activities.Presentation"
+    xmlns:d="clr-namespace:OpenRPA.UIKit.Designers">
+    <sap:ActivityDesigner.Resources>
+        <sapc:ArgumentToExpressionConverter x:Key="ArgumentToExpressionConverter" />
+    </sap:ActivityDesigner.Resources>
+    <StackPanel>
+        <d:TargetPanel ModelItem="{Binding Path=ModelItem}" />
+            <TextBlock Text="Save to" Margin="0,6,0,0" Foreground="#FF5A6570" FontSize="11" />
+            <sapv:ExpressionTextBox HintText="Variable for the text" Margin="0,4,0,0" MaxWidth="320" UseLocationExpression="True"
+                OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+                Expression="{Binding Path=ModelItem.Result, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=Out}" />
+    </StackPanel>
+</sap:ActivityDesigner>

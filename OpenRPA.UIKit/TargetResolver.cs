@@ -36,6 +36,16 @@ namespace OpenRPA.UIKit
         public static ResolveResult Resolve(string selectorJson, bool useStrict, bool useFuzzy, double fuzzyThreshold,
             bool useAnchor, string anchorText, string anchorDirection, TimeSpan timeout)
         {
+            return Resolve(selectorJson, useStrict, useFuzzy, fuzzyThreshold, useAnchor, anchorText, anchorDirection, timeout, null);
+        }
+
+        /// <summary>
+        /// Same as above. When scopeWindow is given (the window of an enclosing Use Application/Browser),
+        /// Fuzzy and Anchor search only inside that window, and a Strict match in another window is ignored.
+        /// </summary>
+        public static ResolveResult Resolve(string selectorJson, bool useStrict, bool useFuzzy, double fuzzyThreshold,
+            bool useAnchor, string anchorText, string anchorDirection, TimeSpan timeout, AutomationElement scopeWindow)
+        {
             if (string.IsNullOrWhiteSpace(selectorJson)) throw new ArgumentException("Selector is empty");
             var items = JArray.Parse(selectorJson);
             if (items.Count < 2) throw new ArgumentException("Selector needs at least a process/window item and a target item");
@@ -48,6 +58,7 @@ namespace OpenRPA.UIKit
                 if (useStrict)
                 {
                     var found = Strict(selectorJson);
+                    if (found != null && scopeWindow != null && !InWindow(found, scopeWindow)) found = null;
                     if (found != null)
                     {
                         Log.Information("UIKit: target found with Strict selector (round " + round + ")");
@@ -56,7 +67,7 @@ namespace OpenRPA.UIKit
                 }
                 if (useFuzzy || useAnchor)
                 {
-                    var windows = Windows(items);
+                    var windows = scopeWindow != null ? new List<AutomationElement> { scopeWindow } : Windows(items);
                     if (useFuzzy)
                     {
                         var fuzzy = Fuzzy(windows, target, fuzzyThreshold);
@@ -106,6 +117,22 @@ namespace OpenRPA.UIKit
             try { if (element.Properties.ClassName.IsSupported) result.ClassName = element.Properties.ClassName.ValueOrDefault; } catch (Exception) { }
             try { if (element.Properties.AutomationId.IsSupported) result.AutomationId = element.Properties.AutomationId.ValueOrDefault; } catch (Exception) { }
             return result;
+        }
+
+        /// <summary>Is the element inside the given top-level window (same window handle or same process and inside its bounds)?</summary>
+        private static bool InWindow(AutomationElement element, AutomationElement window)
+        {
+            try
+            {
+                var top = UIKitHelpers.TopWindow(element);
+                long a = UIKitHelpers.Handle(top), b = UIKitHelpers.Handle(window);
+                if (a != 0 && b != 0) return a == b;
+                return element.Properties.ProcessId.ValueOrDefault == window.Properties.ProcessId.ValueOrDefault;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
         private static AutomationElement Strict(string selectorJson)

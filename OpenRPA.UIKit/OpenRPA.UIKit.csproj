@@ -4,7 +4,7 @@
     <AssemblyName>OpenRPA.UIKit</AssemblyName>
     <RootNamespace>OpenRPA.UIKit</RootNamespace>
     <Product>OpenRPA</Product>
-    <Description>UiPath-style targeting for OpenRPA: Set Text with strict, fuzzy and anchor targeting</Description>
+    <Description>UiPath-style modern UI automation for OpenRPA: Use Application/Browser, Click, Type Into, Get Text, Check App State, Keyboard Shortcuts with strict, fuzzy and anchor targeting</Description>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
     <!-- CI overrides this with /p:Version=1.0.<run number> -->
     <Version>1.0.0</Version>
@@ -27,5 +27,37 @@
     <Reference Include="System.Xaml" />
     <Reference Include="UIAutomationClient" />
     <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="Designers\TargetPanel.xaml" />
+    <None Remove="Designers\TargetDesigner.xaml" />
+    <None Remove="Designers\TypeIntoDesigner.xaml" />
+    <None Remove="Designers\GetTextDesigner.xaml" />
+    <None Remove="Designers\KeyboardShortcutDesigner.xaml" />
+    <None Remove="Designers\UseApplicationDesigner.xaml" />
+    <None Remove="Designers\CheckAppStateDesigner.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="Designers\TargetPanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\TargetDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\TypeIntoDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\GetTextDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\KeyboardShortcutDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\UseApplicationDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\CheckAppStateDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 </Project>

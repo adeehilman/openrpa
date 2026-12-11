@@ -1,0 +1,23 @@
+<sap:ActivityDesigner x:Class="OpenRPA.UIKit.Designers.CheckAppStateDesigner"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:s="clr-namespace:System;assembly=mscorlib"
+    xmlns:sap="clr-namespace:System.Activities.Presentation;assembly=System.Activities.Presentation"
+    xmlns:sapv="clr-namespace:System.Activities.Presentation.View;assembly=System.Activities.Presentation"
+    xmlns:sapc="clr-namespace:System.Activities.Presentation.Converters;assembly=System.Activities.Presentation"
+    xmlns:d="clr-namespace:OpenRPA.UIKit.Designers">
+    <sap:ActivityDesigner.Resources>
+        <sapc:ArgumentToExpressionConverter x:Key="ArgumentToExpressionConverter" />
+    </sap:ActivityDesigner.Resources>
+    <StackPanel>
+        <d:TargetPanel ModelItem="{Binding Path=ModelItem}" />
+            <TextBlock Text="Target appears" Margin="0,6,0,0" Foreground="#FF5A6570" FontSize="11" />
+        <Border BorderBrush="#FFD0D7DE" BorderThickness="1" Margin="0,4,0,0" Padding="2">
+            <sap:WorkflowItemPresenter Item="{Binding Path=ModelItem.TargetAppears, Mode=TwoWay}" HintText="Activities when the target appears" MinWidth="240" MinHeight="40" />
+        </Border>
+            <TextBlock Text="Target does not appear" Margin="0,6,0,0" Foreground="#FF5A6570" FontSize="11" />
+        <Border BorderBrush="#FFD0D7DE" BorderThickness="1" Margin="0,4,0,0" Padding="2">
+            <sap:WorkflowItemPresenter Item="{Binding Path=ModelItem.TargetDoesNotAppear, Mode=TwoWay}" HintText="Activities when it does not appear" MinWidth="240" MinHeight="40" />
+        </Border>
+    </StackPanel>
+</sap:ActivityDesigner>
