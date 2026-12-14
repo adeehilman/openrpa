@@ -112,6 +112,11 @@ if (Test-Path $lnk) {
     Check ($target -like "*Start-OpenRPA.cmd") "shortcut opens Start-OpenRPA.cmd ($target)"
 }
 
+# 7. -UpdateOnly (the scheduled task) leaves settings.json alone, even with another mode/server.
+$before = Get-Content $settings_file -Raw
+Run-Launcher @("-ConfigFile", $cfg, "-UpdateOnly", "-Mode", "agent", "-ServerUrl", "wss://other.example.local/", "-NoUpdate")
+Check ((Get-Content $settings_file -Raw) -eq $before) "-UpdateOnly does not change settings.json"
+
 Write-Host ""
 Get-Content (Join-Path $home_dir "launcher.log") | Select-Object -Last 40
 if ($failures -gt 0) { Write-Host "$failures check(s) failed" -ForegroundColor Red; exit 1 }

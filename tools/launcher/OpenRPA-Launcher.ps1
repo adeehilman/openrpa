@@ -18,6 +18,10 @@
   5. Starts OpenRPA. With mode "agent" OpenRPA opens the robot window (list of robots + Play)
      instead of the designer.
   If the update source cannot be reached, OpenRPA starts with the plugin it already has.
+  Settings come from, in this order: command-line parameters, launcher.config.json, then
+  HKCU\Software\OpenRPA-Platform (written by OpenRPA-Platform.msi: ServerUrl, UpdateSource, Repo, OpenRPAPath).
+  -UpdateOnly only updates the plugin (used by the scheduled task the MSI creates): settings.json,
+  shortcuts and OpenRPA itself are left alone.
   Written for Windows PowerShell 5.1 (built into Windows 10/11).
 
 .EXAMPLE
@@ -39,7 +43,8 @@ param(
     [switch]$NoShortcut,
     [switch]$NoUpdate,
     [switch]$CheckOnly,
-    [switch]$NoStart
+    [switch]$NoStart,
+    [switch]$UpdateOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,9 +74,16 @@ if (Test-Path $ConfigFile) {
     try { $cfg = Get-Content $ConfigFile -Raw | ConvertFrom-Json }
     catch { Say "Cannot read ${ConfigFile}: $($_.Exception.Message)" "Red"; exit 1 }
 }
+# Values the MSI wrote (msiexec ... SERVERURL=... UPDATESOURCE=...).
+$reg = $null
+try { $reg = Get-ItemProperty -Path "HKCU:\Software\OpenRPA-Platform" -ErrorAction Stop } catch { }
 function Pick([string]$param_value, [string]$key, [string]$default) {
     if ($param_value) { return $param_value }
     if ($cfg -and $cfg.PSObject.Properties[$key] -and "$($cfg.$key)") { return "$($cfg.$key)" }
+    if ($reg) {
+        $reg_name = $key.Substring(0, 1).ToUpper() + $key.Substring(1)
+        if ($reg.PSObject.Properties[$reg_name] -and "$($reg.$reg_name)".Trim()) { return "$($reg.$reg_name)".Trim() }
+    }
     return $default
 }
 $ServerUrl = Pick $ServerUrl "serverUrl" ""
@@ -171,8 +183,11 @@ function Update-OpenRPASettings {
     foreach ($c in $changes) { Say "settings.json    : $c" "Green" }
 }
 
-try { Update-OpenRPASettings }
-catch { Say "settings.json not changed: $($_.Exception.Message)" "Red" }
+if ($UpdateOnly) { Say "Update only (scheduled check): settings.json not touched." }
+else {
+    try { Update-OpenRPASettings }
+    catch { Say "settings.json not changed: $($_.Exception.Message)" "Red" }
+}
 
 # ---------------------------------------------------------------- 2. plugin update
 function Get-TagVersion([string]$tag) {
@@ -277,13 +292,13 @@ function New-DesktopShortcut {
     Say "Desktop shortcut : $lnk" "Green"
 }
 
-if ($ShortcutName -and -not $NoShortcut -and -not $CheckOnly) {
+if ($ShortcutName -and -not $NoShortcut -and -not $CheckOnly -and -not $UpdateOnly) {
     try { New-DesktopShortcut }
     catch { Say "Shortcut not made: $($_.Exception.Message)" "Yellow" }
 }
 
 # ---------------------------------------------------------------- 4. start OpenRPA
-if ($CheckOnly -or $NoStart) { return }
+if ($CheckOnly -or $NoStart -or $UpdateOnly) { return }
 
 if (Test-OpenRPARunning) {
     Say "OpenRPA is already running."
@@ -295,4 +310,6 @@ if ($exe) {
     Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe)
 } else {
     Say "OpenRPA.exe not found. Set openrpaPath in launcher.config.json or run with -OpenRPAPath 'C:\path\to\OpenRPA.exe'." "Red"
+    # Started from a minimized shortcut: make the problem visible.
+    try { (New-Object -ComObject WScript.Shell).Popup("OpenRPA is not installed (OpenRPA.exe not found). Install OpenRPA first, then open this shortcut again.", 0, "OpenRPA", 16) | Out-Null } catch { }
 }

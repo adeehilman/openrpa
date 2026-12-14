@@ -12,6 +12,8 @@ on:
       - 'OpenRPA.UIKit/**'
       - 'tools/launcher/**'
       - 'tools/launcher-tests/**'
+      - 'tools/platform-msi/**'
+      - 'tools/launcher-tests/**'
       - '.github/workflows/release-uikit.yml'
   workflow_dispatch:
 
@@ -51,6 +53,33 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher-tests\Test-Launcher.ps1 -Dll $dll
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Build OpenRPA-Platform.msi (WiX 5)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+          New-Item -ItemType Directory -Force out | Out-Null
+          wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $errors = Get-Content wix.log | Where-Object { $_ -match 'error' } | Select-Object -Unique -First 40
+            if ($errors) { Write-Output ("::error title=MSI build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
+            exit $code
+          }
+          Get-Item out\OpenRPA-Platform.msi | Format-List Name, Length
+
+      - name: Test OpenRPA-Platform.msi (install, check, uninstall)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Test-PlatformMsi.ps1 -Msi out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath msitest.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $fails = Get-Content msitest.log | Where-Object { $_ -match 'FAIL|error|exited' } | Select-Object -First 40
+            if ($fails) { Write-Output ("::error title=MSI test failures::" + (($fails -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
+            exit $code
+          }
+
       - name: Package
         shell: pwsh
         run: |
@@ -59,6 +88,7 @@ jobs:
           (Get-Item $dll).VersionInfo | Format-List FileVersion, ProductVersion
           Compress-Archive -Path $dll -DestinationPath release\OpenRPA.UIKit.zip
           Compress-Archive -Path tools\launcher\* -DestinationPath release\OpenRPA-Launcher.zip
+          Copy-Item out\OpenRPA-Platform.msi release\OpenRPA-Platform.msi
           "### OpenRPA.UIKit $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
           Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1KB)) KB)" } | Out-File $env:GITHUB_STEP_SUMMARY -Append
 
@@ -72,8 +102,8 @@ jobs:
           $whatsnew = if ($env:COMMIT_MSG) { ($env:COMMIT_MSG -split "`n")[0] } else { "Manual build" }
           $notes = "What's new: $whatsnew`n`n" +
                    "OpenRPA.UIKit $env:VERSION from commit ${{ github.sha }} on ${{ github.ref_name }}.`n`n" +
-                   "Install: run Start-OpenRPA.cmd from OpenRPA-Launcher.zip, or copy OpenRPA.UIKit.dll to Documents\OpenRPA\extensions and restart OpenRPA."
-          gh release create $tag release\OpenRPA.UIKit.zip release\OpenRPA-Launcher.zip `
+                   "Install on a user PC: install OpenRPA first, then OpenRPA-Platform.msi (per-user, no admin): Desktop shortcuts OpenRPA Robot and OpenRPA Designer, plus a scheduled update check. Older way: Start-OpenRPA.cmd from OpenRPA-Launcher.zip."
+          gh release create $tag release\OpenRPA.UIKit.zip release\OpenRPA-Launcher.zip release\OpenRPA-Platform.msi `
             --repo "${{ github.repository }}" --target "${{ github.sha }}" `
             --title "OpenRPA.UIKit $env:VERSION" --notes $notes --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
