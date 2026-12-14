@@ -35,8 +35,14 @@ jobs:
           $sha = "${{ github.sha }}".Substring(0, 7)
           msbuild "OpenRPA.UIKit\OpenRPA.UIKit.csproj" /restore /m /v:minimal `
             /p:Configuration=Release /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" `
-            "/p:Version=$env:VERSION" "/p:InformationalVersion=$env:VERSION+$sha"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            "/p:Version=$env:VERSION" "/p:InformationalVersion=$env:VERSION+$sha" 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            # Job logs need a token to read; annotations do not. Put the compiler errors in one.
+            $errors = Get-Content build.log | Where-Object { $_ -match ': error ' } | ForEach-Object { ($_ -replace [regex]::Escape($env:GITHUB_WORKSPACE + '\'), '').Trim() } | Select-Object -Unique -First 60
+            if ($errors) { Write-Output ("::error title=UIKit build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
+            exit $code
+          }
 
       - name: Test launcher (Windows PowerShell 5.1)
         shell: powershell
