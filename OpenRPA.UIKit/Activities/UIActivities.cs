@@ -52,7 +52,7 @@ namespace OpenRPA.UIKit
         [Description("Pixels from the target's centre. Negative = up.")]
         public int OffsetY { get; set; }
 
-        protected override void Run(CodeActivityContext context, ResolveResult target, UIKitAppScope scope)
+        protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
             var element = new UIElement(target.Element);
             OpenRPA.Input.MouseButton button;
@@ -123,7 +123,7 @@ namespace OpenRPA.UIKit
         [DisplayName("Delay between keys")]
         public InArgument<TimeSpan> DelayBetweenKeys { get; set; }
 
-        protected override void Run(CodeActivityContext context, ResolveResult target, UIKitAppScope scope)
+        protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
             string text;
             bool secret = false;
@@ -210,7 +210,7 @@ namespace OpenRPA.UIKit
         [DisplayName("Text")]
         public OutArgument<string> Result { get; set; }
 
-        protected override void Run(CodeActivityContext context, ResolveResult target, UIKitAppScope scope)
+        protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
             var element = new UIElement(target.Element);
             var source = (Source ?? "Auto").Trim();
@@ -258,7 +258,7 @@ namespace OpenRPA.UIKit
 
         protected override bool TargetRequired { get { return false; } }
 
-        protected override void Run(CodeActivityContext context, ResolveResult target, UIKitAppScope scope)
+        protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
             var shortcut = Shortcut.Get(context);
             var steps = KeyParser.ParseShortcut(shortcut);

@@ -24,11 +24,6 @@ namespace OpenRPA.UIKit
 
         public static string PropertyName { get { return typeof(UIKitAppScope).FullName; } }
 
-        public static UIKitAppScope From(CodeActivityContext context)
-        {
-            try { return context.GetProperty<UIKitAppScope>(); } catch (Exception) { return null; }
-        }
-
         public static UIKitAppScope From(NativeActivityContext context)
         {
             try { return context.Properties.Find(PropertyName) as UIKitAppScope; } catch (Exception) { return null; }

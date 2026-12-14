@@ -36,7 +36,7 @@ namespace OpenRPA.UIKit
     /// indicated on screen, found with Strict, Fuzzy and Anchor targeting, inside the window of the
     /// enclosing Use Application/Browser when there is one.
     /// </summary>
-    public abstract class UIKitTargetActivity : CodeActivity
+    public abstract class UIKitTargetActivity : NativeActivity
     {
         protected UIKitTargetActivity()
         {
@@ -109,7 +109,7 @@ namespace OpenRPA.UIKit
         /// <summary>False for activities that can work without a target (Keyboard Shortcuts).</summary>
         protected virtual bool TargetRequired { get { return true; } }
 
-        protected abstract void Run(CodeActivityContext context, ResolveResult target, UIKitAppScope scope);
+        protected abstract void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope);
 
         protected TargetSettings Settings(ActivityContext context)
         {
@@ -129,7 +129,7 @@ namespace OpenRPA.UIKit
             };
         }
 
-        protected override void Execute(CodeActivityContext context)
+        protected override void Execute(NativeActivityContext context)
         {
             try
             {
