@@ -11,7 +11,6 @@ Yang dipasang:
 | Start Menu | **Check for OpenRPA updates** (pasang update sekarang) |
 | Task Scheduler | `OpenRPA Platform Update`: cek update plugin saat logon dan tiap 4 jam. Update dipasang hanya saat OpenRPA tertutup |
 | Setting | `HKCU\Software\OpenRPA-Platform` (`ServerUrl`, `UpdateSource`, `Repo`, `OpenRPAPath`) |
-
 | Start Menu | **About OpenRPA Platform**: versi Platform, plugin UIKit, OpenRPA, server, mode, cek update terakhir |
 
 ## Pemasangan
@@ -43,4 +42,4 @@ Saat upgrade ke versi MSI yang lebih baru, sertakan lagi properti yang sama. Kal
 
 ## Uninstall
 
-*Settings → Apps → OpenRPA Platform → Uninstall*. Bila dipasang lewat `Setup.exe`, OpenRPA ikut dihapus. Shortcut, task, dan file launcher ikut terhapus. OpenRPA, `settings.json`, dan plugin yang sudah terpasang tidak dihapus.
+*Settings → Apps → OpenRPA Platform → Uninstall*. Shortcut, task, dan file launcher ikut terhapus. Bila dipasang lewat `Setup.exe`, OpenRPA juga ikut dihapus. `settings.json`, workflow lokal, dan plugin yang sudah terpasang tetap ada.
