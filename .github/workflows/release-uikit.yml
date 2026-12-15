@@ -111,7 +111,13 @@ jobs:
           }
           wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -ext WixToolset.UI.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
           if ($LASTEXITCODE -ne 0) { Fail-With "MSI build errors" wix.log; exit 1 }
-          wix build tools\platform-msi\OpenRPA.Platform.Bundle.wxs -arch x86 -ext WixToolset.Bal.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "OpenRPAMsi=$env:GITHUB_WORKSPACE\out\OpenRPA.msi" -d "PlatformMsi=$env:GITHUB_WORKSPACE\out\OpenRPA-Platform.msi" -o out\OpenRPA-Platform-Setup.exe 2>&1 | Tee-Object -FilePath wixbundle.log
+          # Some extension packages are not found by name; pass the DLL path instead.
+          $bal = Get-ChildItem "$env:USERPROFILE\.wix\extensions" -Recurse -Filter "WixToolset.Bal.wixext.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $bal) {
+            $tree = (Get-ChildItem "$env:USERPROFILE\.wix\extensions" -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Replace("$env:USERPROFILE\.wix\extensions\", "") }) -join "%0A"
+            Write-Output "::error title=Bal extension DLL not found::$tree"; exit 1
+          }
+          wix build tools\platform-msi\OpenRPA.Platform.Bundle.wxs -arch x86 -ext "$($bal.FullName)" -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "OpenRPAMsi=$env:GITHUB_WORKSPACE\out\OpenRPA.msi" -d "PlatformMsi=$env:GITHUB_WORKSPACE\out\OpenRPA-Platform.msi" -o out\OpenRPA-Platform-Setup.exe 2>&1 | Tee-Object -FilePath wixbundle.log
           if ($LASTEXITCODE -ne 0) { Fail-With "Setup.exe build errors" wixbundle.log; exit 1 }
           Get-ChildItem out\*.msi, out\*.exe | Format-Table Name, Length
 
