@@ -10,8 +10,9 @@
   OpenRPA itself is installed from its own MSI.
   Build (WiX Toolset 5): wix build OpenRPA.Platform.wxs -d Version=1.0.1 -d RepoRoot=<repo> -o OpenRPA-Platform.msi
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="OpenRPA Platform"
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="OpenRPA Platform $(var.Version)"
            Manufacturer="OpenRPA Platform (internal)"
            Version="$(var.Version)"
            UpgradeCode="B77AF52F-A758-4FD3-887B-48BE5FCB2762"
@@ -25,6 +26,16 @@
     <Icon Id="OpenRPAIcon" SourceFile="$(var.RepoRoot)\OpenRPA\Resources\open_rpa.ico" />
     <Property Id="ARPPRODUCTICON" Value="OpenRPAIcon" />
     <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Wizard: welcome + licence, progress, finish with "Open OpenRPA Robot now". -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoRoot)\tools\platform-msi\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open OpenRPA Robot now" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchRobot"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
 
     <!-- Defaults; override on the msiexec command line. -->
     <Property Id="SERVERURL" Value="wss://openrpa.adehilman.my.id/" />
@@ -51,6 +62,7 @@
     <Component Id="LauncherFiles" Directory="INSTALLFOLDER" Guid="110026B9-2AA6-4E61-93FB-BFDE23334509">
       <File Id="LauncherPs1" Source="$(var.RepoRoot)\tools\launcher\OpenRPA-Launcher.ps1" />
       <File Id="RegisterTaskPs1" Source="$(var.RepoRoot)\tools\platform-msi\Register-UpdateTask.ps1" />
+      <File Id="AboutPs1" Source="$(var.RepoRoot)\tools\platform-msi\About.ps1" />
       <File Id="LauncherReadme" Name="README.md" Source="$(var.RepoRoot)\tools\platform-msi\README.md" />
       <RegistryValue Root="HKCU" Key="Software\OpenRPA-Platform" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
       <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
@@ -93,6 +105,11 @@
                 Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
                 Arguments="-NoProfile -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]OpenRPA-Launcher.ps1&quot; -UpdateOnly"
                 WorkingDirectory="INSTALLFOLDER" Icon="OpenRPAIcon" />
+      <Shortcut Id="AboutMenu" Directory="MenuFolder" Name="About OpenRPA Platform"
+                Description="Installed versions, server, mode and last update check"
+                Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
+                Arguments="-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]About.ps1&quot;"
+                WorkingDirectory="INSTALLFOLDER" Icon="OpenRPAIcon" Show="minimized" />
       <RemoveFolder Id="RemoveMenuFolder" Directory="MenuFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\OpenRPA-Platform" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
     </Component>
@@ -104,6 +121,9 @@
                   ExeCommand="&quot;[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]OpenRPA-Launcher.ps1&quot; -UpdateOnly" />
     <CustomAction Id="UnregisterUpdateTask" Directory="INSTALLFOLDER" Execute="deferred" Impersonate="yes" Return="ignore"
                   ExeCommand="&quot;[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]Register-UpdateTask.ps1&quot; -Uninstall" />
+
+    <CustomAction Id="LaunchRobot" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]OpenRPA-Launcher.ps1&quot; -Mode agent -NoShortcut" />
 
     <InstallExecuteSequence>
       <Custom Action="RegisterUpdateTask" After="InstallFiles" Condition="NOT REMOVE" />

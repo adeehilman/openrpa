@@ -267,10 +267,18 @@ function Update-Plugin {
     if ($whatsnew) { Say $whatsnew.Trim() "Green" }
 }
 
+# Last update check, shown by "About OpenRPA Platform".
+function Save-LastCheck([string]$result) {
+    try {
+        @{ checked_at = (Get-Date).ToString("s"); source = $UpdateSource; result = $result } |
+            ConvertTo-Json | Set-Content (Join-Path $home_dir "lastcheck.json") -Encoding UTF8
+    } catch { }
+}
+
 if ($NoUpdate) { Say "Plugin update skipped (-NoUpdate)." }
 else {
-    try { Update-Plugin }
-    catch { Say "Update check skipped: $($_.Exception.Message)" "Yellow" }
+    try { Update-Plugin; Save-LastCheck "ok" }
+    catch { Say "Update check skipped: $($_.Exception.Message)" "Yellow"; Save-LastCheck ("failed: " + $_.Exception.Message) }
 }
 
 # ---------------------------------------------------------------- 3. Desktop shortcut

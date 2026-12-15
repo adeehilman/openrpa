@@ -12,13 +12,17 @@ Yang dipasang:
 | Task Scheduler | `OpenRPA Platform Update`: cek update plugin saat logon dan tiap 4 jam. Update dipasang hanya saat OpenRPA tertutup |
 | Setting | `HKCU\Software\OpenRPA-Platform` (`ServerUrl`, `UpdateSource`, `Repo`, `OpenRPAPath`) |
 
-OpenRPA sendiri tetap dipasang dari MSI resminya, **sebelum** MSI ini.
+| Start Menu | **About OpenRPA Platform**: versi Platform, plugin UIKit, OpenRPA, server, mode, cek update terakhir |
 
 ## Pemasangan
 
-Manual: double-click `OpenRPA-Platform.msi`.
+**PC user (sekali klik):** jalankan `OpenRPA-Platform-Setup.exe` dari GitHub Release. Setup ini memasang OpenRPA (MSI resmi, versi dikunci di CI) lalu OpenRPA Platform, menampilkan versi dan lisensi, dan di akhir ada tombol **Launch** untuk membuka OpenRPA Robot.
 
-Lewat IT (GPO/SCCM), dengan server dan sumber update perusahaan:
+**IT:** `OpenRPA-Platform-Deploy.zip` berisi `1-OpenRPA.msi`, `2-OpenRPA-Platform.msi`, dan `install.cmd`. Pasang dengan urutan itu, atau jalankan `install.cmd /qn SERVERURL=...`.
+
+`OpenRPA-Platform.msi` saja (tanpa OpenRPA) hanya untuk PC yang sudah punya OpenRPA.
+
+Properti untuk MSI Platform (berlaku juga untuk `Setup.exe` dan `install.cmd`), dengan server dan sumber update perusahaan:
 
 ```
 msiexec /i OpenRPA-Platform.msi SERVERURL=wss://rpa.perusahaan.local/ UPDATESOURCE=\\fileserver\rpa\plugins /qn
@@ -39,4 +43,4 @@ Saat upgrade ke versi MSI yang lebih baru, sertakan lagi properti yang sama. Kal
 
 ## Uninstall
 
-*Settings → Apps → OpenRPA Platform → Uninstall*. Shortcut, task, dan file launcher ikut terhapus. OpenRPA, `settings.json`, dan plugin yang sudah terpasang tidak dihapus.
+*Settings → Apps → OpenRPA Platform → Uninstall*. Bila dipasang lewat `Setup.exe`, OpenRPA ikut dihapus. Shortcut, task, dan file launcher ikut terhapus. OpenRPA, `settings.json`, dan plugin yang sudah terpasang tidak dihapus.

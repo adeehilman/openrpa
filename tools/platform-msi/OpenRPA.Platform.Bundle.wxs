@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OpenRPA-Platform-Setup.exe: one setup for a new PC, like the UiPath installer. It installs, in order:
+    1. OpenRPA (the official MSI from open-rpa/openrpa, version pinned in CI)
+    2. OpenRPA-Platform.msi (launcher, Robot/Designer shortcuts, scheduled update check)
+  Shows the version and the licence, and offers "Launch" (opens OpenRPA Robot) at the end.
+  Command line, e.g. for a different server:
+    OpenRPA-Platform-Setup.exe SERVERURL=wss://rpa.company.local/ UPDATESOURCE=\\server\share\plugins /quiet
+  Build (WiX Toolset 5, extension WixToolset.Bal.wixext):
+    wix build OpenRPA.Platform.Bundle.wxs -ext WixToolset.Bal.wixext -d Version=... -d RepoRoot=... -d OpenRPAMsi=... -d PlatformMsi=...
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="OpenRPA Platform $(var.Version)"
+          Version="$(var.Version)"
+          Manufacturer="OpenRPA Platform (internal)"
+          UpgradeCode="B40E35BB-A775-4F1F-985D-0A27A3C295DE"
+          IconSourceFile="$(var.RepoRoot)\OpenRPA\Resources\open_rpa.ico">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="rtfLicense" ShowVersion="yes"
+                                              LicenseFile="$(var.RepoRoot)\tools\platform-msi\License.rtf" />
+    </BootstrapperApplication>
+
+    <!-- Overridable from the command line, passed on to OpenRPA-Platform.msi. -->
+    <Variable Name="SERVERURL" Type="string" Value="wss://openrpa.adehilman.my.id/" bal:Overridable="yes" />
+    <Variable Name="UPDATESOURCE" Type="string" Value="github" bal:Overridable="yes" />
+
+    <!-- "Launch" button on the last page opens OpenRPA Robot. -->
+    <Variable Name="LaunchTarget" Type="string" Value="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe" />
+    <Variable Name="LaunchArguments" Type="string" Value="-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[LocalAppDataFolder]Programs\OpenRPA-Platform\OpenRPA-Launcher.ps1&quot; -Mode agent -NoShortcut" />
+    <Variable Name="LaunchHidden" Type="string" Value="yes" />
+
+    <Chain>
+      <MsiPackage Id="OpenRPA" SourceFile="$(var.OpenRPAMsi)" Vital="yes" />
+      <MsiPackage Id="OpenRPAPlatform" SourceFile="$(var.PlatformMsi)" Vital="yes">
+        <MsiProperty Name="SERVERURL" Value="[SERVERURL]" />
+        <MsiProperty Name="UPDATESOURCE" Value="[UPDATESOURCE]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>

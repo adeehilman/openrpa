@@ -1,7 +1,9 @@
-name: Release OpenRPA.UIKit
+name: Release OpenRPA Platform
 
-# Every push that changes the plugin or the launcher builds OpenRPA.UIKit.dll on a Windows
-# runner and publishes it as a GitHub Release (tag uikit-v1.0.<run number>).
+# Every push that changes the plugin, the launcher or the installer builds, on a Windows runner,
+# OpenRPA.UIKit.dll, OpenRPA-Platform.msi and OpenRPA-Platform-Setup.exe (official OpenRPA MSI +
+# Platform MSI), tests them, and publishes a GitHub Release (tag uikit-v1.0.<run number>; the
+# launcher looks for that prefix, so it stays).
 # The launcher (tools/launcher) on each developer PC checks these releases and installs
 # the newest DLL into the OpenRPA extensions folder before starting OpenRPA.
 
@@ -13,7 +15,6 @@ on:
       - 'tools/launcher/**'
       - 'tools/launcher-tests/**'
       - 'tools/platform-msi/**'
-      - 'tools/launcher-tests/**'
       - '.github/workflows/release-uikit.yml'
   workflow_dispatch:
 
@@ -25,6 +26,7 @@ jobs:
     runs-on: windows-2022
     env:
       VERSION: 1.0.${{ github.run_number }}
+      OPENRPA_VERSION: "1.4.57"
     steps:
       - uses: actions/checkout@v4
 
@@ -53,21 +55,59 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher-tests\Test-Launcher.ps1 -Dll $dll
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build OpenRPA-Platform.msi (WiX 5)
+      - name: Get the official OpenRPA installer (pinned version)
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $want = $env:OPENRPA_VERSION
+          $headers = @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN" }
+          $releases = @()
+          foreach ($page in 1..3) {
+            $releases += Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/open-rpa/openrpa/releases?per_page=100&page=$page"
+          }
+          $rel = $releases | Where-Object { $_.tag_name -match "(^|[^0-9.])$([regex]::Escape($want))$" } | Select-Object -First 1
+          if (-not $rel) {
+            $near = ($releases | Where-Object { $_.tag_name -like "*1.4.5*" } | ForEach-Object { $_.tag_name }) -join ", "
+            Write-Output "::error title=OpenRPA $want not found::Release tags near it: $near"
+            exit 1
+          }
+          $msis = @($rel.assets | Where-Object { $_.name -like "*.msi" })
+          Write-Output ("::notice title=OpenRPA release::" + $rel.tag_name + " assets: " + (($rel.assets | ForEach-Object { "$($_.name) ($([math]::Round($_.size / 1MB)) MB)" }) -join ", "))
+          if ($msis.Count -eq 0) { Write-Output "::error title=No MSI in OpenRPA $($rel.tag_name)::see the notice for its assets"; exit 1 }
+          $asset = $msis | Sort-Object { if ($_.name -match 'x86|32') { 1 } else { 0 } } | Select-Object -First 1
+          New-Item -ItemType Directory -Force out | Out-Null
+          Invoke-WebRequest -UseBasicParsing -Headers @{ "User-Agent" = "openrpa-platform-ci" } -Uri $asset.browser_download_url -OutFile out\OpenRPA.msi
+          $hash = (Get-FileHash out\OpenRPA.msi -Algorithm SHA256).Hash
+          $wi = New-Object -ComObject WindowsInstaller.Installer
+          $db = $wi.GetType().InvokeMember("OpenDatabase", "InvokeMethod", $null, $wi, @((Resolve-Path out\OpenRPA.msi).Path, 0))
+          $props = @{}
+          foreach ($name in @("ProductName", "ProductVersion", "ProductCode", "ALLUSERS", "MSIINSTALLPERUSER")) {
+            $view = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='$name'"))
+            [void]$view.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view, $null)
+            $rec = $view.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view, $null)
+            $props[$name] = if ($rec) { $rec.GetType().InvokeMember("StringData", "GetProperty", $null, $rec, @(1)) } else { "(not set)" }
+          }
+          Write-Output ("::notice title=OpenRPA MSI::" + $asset.name + " sha256 " + $hash + " | " + (($props.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join " "))
+
+      - name: Build OpenRPA-Platform.msi and OpenRPA-Platform-Setup.exe (WiX 5)
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-          New-Item -ItemType Directory -Force out | Out-Null
-          wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
-          $code = $LASTEXITCODE
-          if ($code -ne 0) {
-            $errors = Get-Content wix.log | Where-Object { $_ -match 'error' } | Select-Object -Unique -First 40
-            if ($errors) { Write-Output ("::error title=MSI build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
-            exit $code
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Bal.wixext/5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          function Fail-With([string]$title, [string]$log) {
+            $errors = Get-Content $log | Where-Object { $_ -match 'error' } | Select-Object -Unique -First 40
+            if ($errors) { Write-Output ("::error title=${title}::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
           }
-          Get-Item out\OpenRPA-Platform.msi | Format-List Name, Length
+          wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -ext WixToolset.UI.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
+          if ($LASTEXITCODE -ne 0) { Fail-With "MSI build errors" wix.log; exit 1 }
+          wix build tools\platform-msi\OpenRPA.Platform.Bundle.wxs -arch x86 -ext WixToolset.Bal.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "OpenRPAMsi=$env:GITHUB_WORKSPACE\out\OpenRPA.msi" -d "PlatformMsi=$env:GITHUB_WORKSPACE\out\OpenRPA-Platform.msi" -o out\OpenRPA-Platform-Setup.exe 2>&1 | Tee-Object -FilePath wixbundle.log
+          if ($LASTEXITCODE -ne 0) { Fail-With "Setup.exe build errors" wixbundle.log; exit 1 }
+          Get-ChildItem out\*.msi, out\*.exe | Format-Table Name, Length
 
       - name: Test OpenRPA-Platform.msi (install, check, uninstall)
         shell: powershell
@@ -80,16 +120,30 @@ jobs:
             exit $code
           }
 
+      - name: Test OpenRPA-Platform-Setup.exe (OpenRPA + Platform, install and uninstall)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Test-Bundle.ps1 -Setup out\OpenRPA-Platform-Setup.exe 2>&1 | Tee-Object -FilePath bundletest.log
+          $code = $LASTEXITCODE
+          $lines = Get-Content bundletest.log | Where-Object { $_ -match 'PASS|FAIL|error|exited|version' } | Select-Object -First 40
+          $title = if ($code -ne 0) { "error title=Setup.exe test failures" } else { "notice title=Setup.exe test" }
+          if ($lines) { Write-Output ("::${title}::" + (($lines -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
+          exit $code
+
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force release | Out-Null
+          New-Item -ItemType Directory -Force release, deploy | Out-Null
           $dll = "out\OpenRPA.UIKit\OpenRPA.UIKit.dll"
           (Get-Item $dll).VersionInfo | Format-List FileVersion, ProductVersion
+          # Used by the launcher and the scheduled task for automatic plugin updates. Keep the name.
           Compress-Archive -Path $dll -DestinationPath release\OpenRPA.UIKit.zip
-          Compress-Archive -Path tools\launcher\* -DestinationPath release\OpenRPA-Launcher.zip
-          Copy-Item out\OpenRPA-Platform.msi release\OpenRPA-Platform.msi
-          "### OpenRPA.UIKit $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          Copy-Item out\OpenRPA-Platform-Setup.exe release\OpenRPA-Platform-Setup.exe
+          Copy-Item out\OpenRPA.msi deploy\1-OpenRPA.msi
+          Copy-Item out\OpenRPA-Platform.msi deploy\2-OpenRPA-Platform.msi
+          Copy-Item tools\platform-msi\install.cmd, tools\platform-msi\README.md deploy\
+          Compress-Archive -Path deploy\* -DestinationPath release\OpenRPA-Platform-Deploy.zip
+          "### OpenRPA Platform $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
           Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1KB)) KB)" } | Out-File $env:GITHUB_STEP_SUMMARY -Append
 
       - name: Publish GitHub Release
@@ -101,9 +155,11 @@ jobs:
           $tag = "uikit-v$env:VERSION"
           $whatsnew = if ($env:COMMIT_MSG) { ($env:COMMIT_MSG -split "`n")[0] } else { "Manual build" }
           $notes = "What's new: $whatsnew`n`n" +
-                   "OpenRPA.UIKit $env:VERSION from commit ${{ github.sha }} on ${{ github.ref_name }}.`n`n" +
-                   "Install on a user PC: install OpenRPA first, then OpenRPA-Platform.msi (per-user, no admin): Desktop shortcuts OpenRPA Robot and OpenRPA Designer, plus a scheduled update check. Older way: Start-OpenRPA.cmd from OpenRPA-Launcher.zip."
-          gh release create $tag release\OpenRPA.UIKit.zip release\OpenRPA-Launcher.zip release\OpenRPA-Platform.msi `
+                   "**User PC:** download ``OpenRPA-Platform-Setup.exe`` and run it. It installs OpenRPA $env:OPENRPA_VERSION and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check.`n`n" +
+                   "**IT (GPO/SCCM):** ``OpenRPA-Platform-Deploy.zip`` holds ``1-OpenRPA.msi`` and ``2-OpenRPA-Platform.msi`` (install in that order) and ``install.cmd``. Example: ``install.cmd /qn SERVERURL=wss://rpa.company.local/``.`n`n" +
+                   "``OpenRPA.UIKit.zip`` is downloaded by the launcher for automatic plugin updates; you do not need it.`n`n" +
+                   "Built from commit ${{ github.sha }} on ${{ github.ref_name }}."
+          gh release create $tag release\OpenRPA-Platform-Setup.exe release\OpenRPA-Platform-Deploy.zip release\OpenRPA.UIKit.zip `
             --repo "${{ github.repository }}" --target "${{ github.sha }}" `
-            --title "OpenRPA.UIKit $env:VERSION" --notes $notes --latest
+            --title "OpenRPA Platform $env:VERSION" --notes $notes --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
