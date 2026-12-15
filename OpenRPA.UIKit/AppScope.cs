@@ -21,6 +21,8 @@ namespace OpenRPA.UIKit
         public long Hwnd { get; set; }
         public int ProcessId { get; set; }
         public string Title { get; set; }
+        /// <summary>SAP GUI scripting session id (e.g. /app/con[0]/ses[0]) when the scope is SAP Logon.</summary>
+        public string SapSessionId { get; set; }
 
         public static string PropertyName { get { return typeof(UIKitAppScope).FullName; } }
 
@@ -170,6 +172,27 @@ namespace OpenRPA.UIKit
             var window = TopWindow(element);
             if (window == null) return;
             try { window.SetForeground(); } catch (Exception ex) { Log.Debug("UIKit: SetForeground failed: " + ex.Message); }
+        }
+
+        /// <summary>The top-level window with this native handle (e.g. a SAP GUI window), or null.</summary>
+        public static AutomationElement WindowFromHandle(long hwnd)
+        {
+            if (hwnd == 0) return null;
+            try
+            {
+                var desktop = AutomationUtil.getAutomation().GetDesktop();
+                foreach (var w in desktop.FindAllChildren())
+                    if (Handle(w) == hwnd) return w;
+            }
+            catch (Exception ex) { Log.Debug("UIKit: window by handle failed: " + ex.Message); }
+            return null;
+        }
+
+        /// <summary>OpenRPA Windows selector (JSON, process + window) for a top-level window, or null.</summary>
+        public static string SelectorFor(AutomationElement window)
+        {
+            try { return WindowPart(new WindowsSelector(window, null, false).ToString()); }
+            catch (Exception ex) { Log.Debug("UIKit: selector for window failed: " + ex.Message); return null; }
         }
 
         public static long Handle(AutomationElement element)

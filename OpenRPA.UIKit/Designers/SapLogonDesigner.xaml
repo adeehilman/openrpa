@@ -9,22 +9,33 @@
     <sap:ActivityDesigner.Resources>
         <sapc:ArgumentToExpressionConverter x:Key="ArgumentToExpressionConverter" />
     </sap:ActivityDesigner.Resources>
-    <Grid MinWidth="260" MaxWidth="340">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Connection" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
-        <sapv:ExpressionTextBox Grid.Row="0" Grid.Column="1" Margin="0,3,0,3" HintText="&quot;PRD - Production&quot;"
-            OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
-            Expression="{Binding Path=ModelItem.ConnectionName, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=In}" />
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Session id" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
-        <sapv:ExpressionTextBox Grid.Row="1" Grid.Column="1" Margin="0,3,0,3" HintText="Variable (optional)" UseLocationExpression="True"
-            OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
-            Expression="{Binding Path=ModelItem.SessionId, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=Out}" />
-    </Grid>
+    <StackPanel MinWidth="280">
+        <Grid MaxWidth="360">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="SAP Logon path" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
+            <sapv:ExpressionTextBox Grid.Row="0" Grid.Column="1" Margin="0,3,0,3" HintText="saplogon.exe path"
+                OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+                Expression="{Binding Path=ModelItem.SapLogonPath, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=In}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Connection name" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
+            <sapv:ExpressionTextBox Grid.Row="1" Grid.Column="1" Margin="0,3,0,3" HintText="&quot;PRD - Production&quot;"
+                OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+                Expression="{Binding Path=ModelItem.ConnectionName, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=In}" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Session id" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
+            <sapv:ExpressionTextBox Grid.Row="2" Grid.Column="1" Margin="0,3,0,3" HintText="Variable (optional)" UseLocationExpression="True"
+                OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+                Expression="{Binding Path=ModelItem.SessionId, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=Out}" />
+        </Grid>
+        <TextBlock Text="Do" Margin="0,6,0,0" Foreground="#FF5A6570" FontSize="11" />
+        <Border BorderBrush="#FFD0D7DE" BorderThickness="1" Margin="0,4,0,0" Padding="2">
+            <sap:WorkflowItemPresenter Item="{Binding Path=ModelItem.Body, Mode=TwoWay}" HintText="Drop SAP Login, SAP Call Transaction, Type Into, Click ... here" MinWidth="260" MinHeight="40" />
+        </Border>
+    </StackPanel>
 </sap:ActivityDesigner>

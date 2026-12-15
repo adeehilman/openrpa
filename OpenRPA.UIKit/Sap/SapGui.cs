@@ -95,6 +95,42 @@ namespace OpenRPA.UIKit.Sap
             return first;
         }
 
+        public static long WindowHandle(dynamic session)
+        {
+            try { return Convert.ToInt64(session.FindById("wnd[0]").Handle); } catch (Exception) { return 0; }
+        }
+
+        /// <summary>
+        /// The session to use: explicit id, else the enclosing SAP Logon / Use Application scope
+        /// (its session id, or the SAP window it points at), else the default rule of FindSession.
+        /// </summary>
+        public static dynamic SessionFor(dynamic engine, string sessionId, UIKitAppScope scope, bool preferLoginScreen = false)
+        {
+            if (!string.IsNullOrWhiteSpace(sessionId)) return FindSession(engine, sessionId);
+            if (scope != null)
+            {
+                if (!string.IsNullOrWhiteSpace(scope.SapSessionId))
+                {
+                    try { return engine.FindById(scope.SapSessionId); } catch (Exception) { }
+                }
+                if (scope.Hwnd != 0)
+                {
+                    int connections = Count(engine.Connections);
+                    for (int c = 0; c < connections; c++)
+                    {
+                        dynamic conn = engine.Connections.ElementAt(c);
+                        int sessions = Count(conn.Children);
+                        for (int s = 0; s < sessions; s++)
+                        {
+                            dynamic session = conn.Children.ElementAt(s);
+                            if (WindowHandle(session) == scope.Hwnd) return session;
+                        }
+                    }
+                }
+            }
+            return FindSession(engine, null, preferLoginScreen);
+        }
+
         public static string Program(dynamic session)
         {
             try { return (string)session.Info.Program; } catch (Exception) { return ""; }

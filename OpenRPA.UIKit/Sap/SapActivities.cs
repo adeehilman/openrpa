@@ -7,49 +7,74 @@ using OpenRPA.Interfaces;
 namespace OpenRPA.UIKit.Sap
 {
     /// <summary>
-    /// Like UiPath's SAP Logon: starts SAP Logon if needed and opens a connection from the SAP Logon
-    /// list by its name. Outputs the session id for SAP Login and Call Transaction.
+    /// Like UiPath's SAP Logon: a scope. Starts SAP Logon (path) if needed, opens a connection from the
+    /// SAP Logon list by its name, then runs "Do" in that SAP window: UIKit activities inside work in
+    /// it and the SAP activities inside use its session.
     /// </summary>
     [DisplayName("SAP Logon")]
-    [Description("Opens a connection from the SAP Logon list (e.g. 'PRD - Production') and outputs its session.")]
+    [Description("Opens a connection from the SAP Logon list (e.g. 'PRD - Production'); the activities in Do work in that SAP window.")]
     [Designer(typeof(Designers.SapLogonDesigner), typeof(System.ComponentModel.Design.IDesigner))]
-    public class SAPLogon : CodeActivity
+    public class SAPLogon : NativeActivity
     {
         public SAPLogon()
         {
             DisplayName = "SAP Logon";
             ReuseOpenConnection = true;
+            WindowState = "Unchanged";
+            SapLogonPath = new InArgument<string>(@"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe");
             Timeout = new InArgument<TimeSpan>(TimeSpan.FromSeconds(60));
+            Body = new System.Activities.Statements.Sequence { DisplayName = "Do" };
         }
-
-        [RequiredArgument]
-        [Category("Input")]
-        [DisplayName("Connection")]
-        [Description("Connection name exactly as in the SAP Logon list, e.g. \"PRD - Production\".")]
-        public InArgument<string> ConnectionName { get; set; }
 
         [Category("Input")]
         [DisplayName("SAP Logon path")]
-        [Description("saplogon.exe. Empty = the usual install folders.")]
+        [Description("saplogon.exe. Default: C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe. Empty = search the usual folders.")]
         public InArgument<string> SapLogonPath { get; set; }
 
+        [RequiredArgument]
         [Category("Input")]
+        [DisplayName("Connection name")]
+        [Description("Connection name exactly as in the SAP Logon list, e.g. \"PRD - Production\".")]
+        public InArgument<string> ConnectionName { get; set; }
+
+        [Category("Options")]
         [DisplayName("Reuse open connection")]
         [Description("If this connection is already open, use its session instead of opening a new one.")]
         public bool ReuseOpenConnection { get; set; }
+
+        [Category("Options")]
+        [DisplayName("Resize window")]
+        [Description("Unchanged or Maximize.")]
+        public string WindowState { get; set; }
 
         [Category("Common")]
         public InArgument<TimeSpan> Timeout { get; set; }
 
         [Category("Output")]
         [DisplayName("Session id")]
-        [Description("e.g. /app/con[0]/ses[0]. Pass it to SAP Login and Call Transaction (optional there).")]
+        [Description("e.g. /app/con[0]/ses[0].")]
         public OutArgument<string> SessionId { get; set; }
 
-        protected override void Execute(CodeActivityContext context)
+        [Category("Output")]
+        [DisplayName("Output element")]
+        [Description("The SAP window, for OpenRPA's other activities.")]
+        public OutArgument<IElement> OutputElement { get; set; }
+
+        [Browsable(false)]
+        public Activity Body { get; set; }
+
+        private readonly Variable<UIKitAppScope> _scope = new Variable<UIKitAppScope>("_scope");
+
+        protected override void CacheMetadata(NativeActivityMetadata metadata)
+        {
+            base.CacheMetadata(metadata);
+            metadata.AddImplementationVariable(_scope);
+        }
+
+        protected override void Execute(NativeActivityContext context)
         {
             var name = (ConnectionName.Get(context) ?? "").Trim();
-            if (name.Length == 0) throw new ArgumentException("SAP Logon: Connection is empty");
+            if (name.Length == 0) throw new ArgumentException("SAP Logon: Connection name is empty");
             var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
 
             dynamic engine = SapGui.TryGetEngine();
@@ -92,10 +117,32 @@ namespace OpenRPA.UIKit.Sap
                 session = conn.Children.ElementAt(0);
             }
             SapGui.WaitWhileBusy(session, timeout);
+            if (string.Equals((WindowState ?? "").Trim(), "Maximize", StringComparison.OrdinalIgnoreCase))
+            {
+                try { session.FindById("wnd[0]").Maximize(); } catch (Exception) { }
+            }
             SapGui.Focus(session);
+
             string id = session.Id;
+            long hwnd = SapGui.WindowHandle(session);
+            var window = UIKitHelpers.WindowFromHandle(hwnd);
+            var scope = UIKitAppScope.Create(window, window == null ? null : UIKitHelpers.SelectorFor(window));
+            scope.Hwnd = hwnd;
+            scope.SapSessionId = id;
+            context.Properties.Add(UIKitAppScope.PropertyName, scope);
+            _scope.Set(context, scope);
             SessionId.Set(context, id);
+            if (window != null) OutputElement.Set(context, new UIElement(window));
             Log.Information("SAP Logon: session " + id + " (" + SapGui.Program(session) + ")");
+
+            if (Body != null) context.ScheduleActivity(Body, OnBodyComplete);
+            else scope.Release();
+        }
+
+        private void OnBodyComplete(NativeActivityContext context, ActivityInstance completedInstance)
+        {
+            var scope = _scope.Get(context);
+            if (scope != null) scope.Release();
         }
     }
 
@@ -106,7 +153,7 @@ namespace OpenRPA.UIKit.Sap
     [DisplayName("SAP Login")]
     [Description("Logs in on the SAP login screen: client, user, password (use Secure password from Get Credentials) and language.")]
     [Designer(typeof(Designers.SapLoginDesigner), typeof(System.ComponentModel.Design.IDesigner))]
-    public class SAPLogin : CodeActivity
+    public class SAPLogin : NativeActivity
     {
         public SAPLogin()
         {
@@ -118,7 +165,7 @@ namespace OpenRPA.UIKit.Sap
 
         [Category("Input")]
         [DisplayName("Session id")]
-        [Description("From SAP Logon. Empty = the session showing a login screen.")]
+        [Description("Empty = the session of the enclosing SAP Logon / Use Application, else the one showing a login screen.")]
         public InArgument<string> SessionId { get; set; }
 
         [Category("Input")]
@@ -155,11 +202,11 @@ namespace OpenRPA.UIKit.Sap
         [Category("Common")]
         public InArgument<TimeSpan> Timeout { get; set; }
 
-        protected override void Execute(CodeActivityContext context)
+        protected override void Execute(NativeActivityContext context)
         {
             var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
             dynamic engine = SapGui.GetEngine(TimeSpan.FromSeconds(5));
-            dynamic session = SapGui.FindSession(engine, SessionId == null ? null : SessionId.Get(context), true);
+            dynamic session = SapGui.SessionFor(engine, SessionId == null ? null : SessionId.Get(context), UIKitAppScope.From(context), true);
             if (SapGui.Program(session) != "SAPMSYST")
                 throw new InvalidOperationException("SAP Login: session " + (string)session.Id + " is not on the login screen (program " + SapGui.Program(session) + "). Already logged in?");
 
@@ -219,7 +266,7 @@ namespace OpenRPA.UIKit.Sap
     [DisplayName("SAP Call Transaction")]
     [Description("Starts a transaction, e.g. \"VA01\", ending the current one first (like /nVA01).")]
     [Designer(typeof(Designers.SapCallTransactionDesigner), typeof(System.ComponentModel.Design.IDesigner))]
-    public class SAPCallTransaction : CodeActivity
+    public class SAPCallTransaction : NativeActivity
     {
         public SAPCallTransaction()
         {
@@ -235,20 +282,20 @@ namespace OpenRPA.UIKit.Sap
 
         [Category("Input")]
         [DisplayName("Session id")]
-        [Description("From SAP Logon. Empty = the active SAP session.")]
+        [Description("Empty = the session of the enclosing SAP Logon / Use Application, else the active SAP session.")]
         public InArgument<string> SessionId { get; set; }
 
         [Category("Common")]
         public InArgument<TimeSpan> Timeout { get; set; }
 
-        protected override void Execute(CodeActivityContext context)
+        protected override void Execute(NativeActivityContext context)
         {
             var code = (TransactionCode.Get(context) ?? "").Trim();
             if (code.StartsWith("/n", StringComparison.OrdinalIgnoreCase)) code = code.Substring(2);
             if (code.Length == 0) throw new ArgumentException("SAP Call Transaction: Transaction is empty");
             var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
             dynamic engine = SapGui.GetEngine(TimeSpan.FromSeconds(5));
-            dynamic session = SapGui.FindSession(engine, SessionId == null ? null : SessionId.Get(context));
+            dynamic session = SapGui.SessionFor(engine, SessionId == null ? null : SessionId.Get(context), UIKitAppScope.From(context));
             if (SapGui.Program(session) == "SAPMSYST")
                 throw new InvalidOperationException("SAP Call Transaction: session is still on the login screen. Use SAP Login first.");
             SapGui.Focus(session);
