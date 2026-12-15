@@ -1,0 +1,265 @@
+using System;
+using System.Activities;
+using System.ComponentModel;
+using System.Diagnostics;
+using OpenRPA.Interfaces;
+
+namespace OpenRPA.UIKit.Sap
+{
+    /// <summary>
+    /// Like UiPath's SAP Logon: starts SAP Logon if needed and opens a connection from the SAP Logon
+    /// list by its name. Outputs the session id for SAP Login and Call Transaction.
+    /// </summary>
+    [DisplayName("SAP Logon")]
+    [Description("Opens a connection from the SAP Logon list (e.g. 'PRD - Production') and outputs its session.")]
+    [Designer(typeof(Designers.SapLogonDesigner), typeof(System.ComponentModel.Design.IDesigner))]
+    public class SAPLogon : CodeActivity
+    {
+        public SAPLogon()
+        {
+            DisplayName = "SAP Logon";
+            ReuseOpenConnection = true;
+            Timeout = new InArgument<TimeSpan>(TimeSpan.FromSeconds(60));
+        }
+
+        [RequiredArgument]
+        [Category("Input")]
+        [DisplayName("Connection")]
+        [Description("Connection name exactly as in the SAP Logon list, e.g. \"PRD - Production\".")]
+        public InArgument<string> ConnectionName { get; set; }
+
+        [Category("Input")]
+        [DisplayName("SAP Logon path")]
+        [Description("saplogon.exe. Empty = the usual install folders.")]
+        public InArgument<string> SapLogonPath { get; set; }
+
+        [Category("Input")]
+        [DisplayName("Reuse open connection")]
+        [Description("If this connection is already open, use its session instead of opening a new one.")]
+        public bool ReuseOpenConnection { get; set; }
+
+        [Category("Common")]
+        public InArgument<TimeSpan> Timeout { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Session id")]
+        [Description("e.g. /app/con[0]/ses[0]. Pass it to SAP Login and Call Transaction (optional there).")]
+        public OutArgument<string> SessionId { get; set; }
+
+        protected override void Execute(CodeActivityContext context)
+        {
+            var name = (ConnectionName.Get(context) ?? "").Trim();
+            if (name.Length == 0) throw new ArgumentException("SAP Logon: Connection is empty");
+            var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
+
+            dynamic engine = SapGui.TryGetEngine();
+            if (engine == null)
+            {
+                var path = SapGui.FindSapLogon(SapLogonPath == null ? null : SapLogonPath.Get(context));
+                Log.Information("SAP Logon: starting " + path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                engine = SapGui.GetEngine(timeout);
+            }
+
+            dynamic session = null;
+            if (ReuseOpenConnection)
+            {
+                int connections = SapGui.Count(engine.Connections);
+                for (int c = 0; c < connections && session == null; c++)
+                {
+                    dynamic conn = engine.Connections.ElementAt(c);
+                    string description = "";
+                    try { description = (string)conn.Description; } catch (Exception) { }
+                    if (string.Equals(description, name, StringComparison.OrdinalIgnoreCase) && SapGui.Count(conn.Children) > 0)
+                    {
+                        session = conn.Children.ElementAt(0);
+                        Log.Information("SAP Logon: reusing open connection '" + name + "'");
+                    }
+                }
+            }
+            if (session == null)
+            {
+                Log.Information("SAP Logon: opening connection '" + name + "'");
+                dynamic conn;
+                try { conn = engine.OpenConnection(name, true); }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException("SAP Logon: cannot open connection '" + name + "'. Check the exact name in the SAP Logon list. " + ex.Message, ex);
+                }
+                var sw = Stopwatch.StartNew();
+                while (SapGui.Count(conn.Children) == 0 && sw.Elapsed < timeout) System.Threading.Thread.Sleep(500);
+                if (SapGui.Count(conn.Children) == 0) throw new TimeoutException("SAP Logon: connection '" + name + "' opened but no session window appeared within " + timeout);
+                session = conn.Children.ElementAt(0);
+            }
+            SapGui.WaitWhileBusy(session, timeout);
+            SapGui.Focus(session);
+            string id = session.Id;
+            SessionId.Set(context, id);
+            Log.Information("SAP Logon: session " + id + " (" + SapGui.Program(session) + ")");
+        }
+    }
+
+    /// <summary>
+    /// Like UiPath's SAP Login: fills client, user, password and language on the SAP login screen,
+    /// handles the multiple-logon popup and fails with SAP's own message when the login is refused.
+    /// </summary>
+    [DisplayName("SAP Login")]
+    [Description("Logs in on the SAP login screen: client, user, password (use Secure password from Get Credentials) and language.")]
+    [Designer(typeof(Designers.SapLoginDesigner), typeof(System.ComponentModel.Design.IDesigner))]
+    public class SAPLogin : CodeActivity
+    {
+        public SAPLogin()
+        {
+            DisplayName = "SAP Login";
+            MultipleLogon = "Continue";
+            CloseInfoPopups = true;
+            Timeout = new InArgument<TimeSpan>(TimeSpan.FromSeconds(60));
+        }
+
+        [Category("Input")]
+        [DisplayName("Session id")]
+        [Description("From SAP Logon. Empty = the session showing a login screen.")]
+        public InArgument<string> SessionId { get; set; }
+
+        [Category("Input")]
+        [Description("Client (Mandant), e.g. \"100\". Empty = keep the default.")]
+        public InArgument<string> Client { get; set; }
+
+        [RequiredArgument]
+        [Category("Input")]
+        public InArgument<string> User { get; set; }
+
+        [Category("Input")]
+        [DisplayName("Secure password")]
+        [Description("SecureString, e.g. the Password output of Get Credentials. Preferred.")]
+        public InArgument<System.Security.SecureString> SecurePassword { get; set; }
+
+        [Category("Input")]
+        [Description("Plain text password. Avoid: never type a password in a workflow.")]
+        public InArgument<string> Password { get; set; }
+
+        [Category("Input")]
+        [Description("Logon language, e.g. \"EN\". Empty = the user's default.")]
+        public InArgument<string> Language { get; set; }
+
+        [Category("Options")]
+        [DisplayName("Multiple logon")]
+        [Description("When the user is already logged on elsewhere: Continue (keep the other logons), Terminate (end the other logons) or Fail.")]
+        public string MultipleLogon { get; set; }
+
+        [Category("Options")]
+        [DisplayName("Close info popups")]
+        [Description("Press Enter on information popups after login (e.g. copyright, system messages).")]
+        public bool CloseInfoPopups { get; set; }
+
+        [Category("Common")]
+        public InArgument<TimeSpan> Timeout { get; set; }
+
+        protected override void Execute(CodeActivityContext context)
+        {
+            var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
+            dynamic engine = SapGui.GetEngine(TimeSpan.FromSeconds(5));
+            dynamic session = SapGui.FindSession(engine, SessionId == null ? null : SessionId.Get(context), true);
+            if (SapGui.Program(session) != "SAPMSYST")
+                throw new InvalidOperationException("SAP Login: session " + (string)session.Id + " is not on the login screen (program " + SapGui.Program(session) + "). Already logged in?");
+
+            var password = SapGui.Plain(SecurePassword == null ? null : SecurePassword.Get(context));
+            if (string.IsNullOrEmpty(password)) password = Password == null ? null : Password.Get(context);
+            if (string.IsNullOrEmpty(password)) throw new ArgumentException("SAP Login: no password. Set Secure password (from Get Credentials).");
+
+            var client = Client == null ? null : Client.Get(context);
+            var language = Language == null ? null : Language.Get(context);
+            if (!string.IsNullOrWhiteSpace(client)) session.FindById("wnd[0]/usr/txtRSYST-MANDT").Text = client.Trim();
+            session.FindById("wnd[0]/usr/txtRSYST-BNAME").Text = (User.Get(context) ?? "").Trim();
+            session.FindById("wnd[0]/usr/pwdRSYST-BCODE").Text = password;
+            if (!string.IsNullOrWhiteSpace(language)) session.FindById("wnd[0]/usr/txtRSYST-LANGU").Text = language.Trim();
+            password = null;
+            SapGui.Focus(session);
+            session.FindById("wnd[0]").SendVKey(0);
+            SapGui.WaitWhileBusy(session, timeout);
+
+            // Popups after login: multiple logon, then information messages.
+            for (int i = 0; i < 5; i++)
+            {
+                dynamic popup = SapGui.TryFind(session, "wnd[1]");
+                if (popup == null) break;
+                dynamic continueOption = SapGui.TryFind(session, "wnd[1]/usr/radMULTI_LOGON_OPT2");
+                dynamic terminateOption = SapGui.TryFind(session, "wnd[1]/usr/radMULTI_LOGON_OPT1");
+                if (continueOption != null || terminateOption != null)
+                {
+                    var mode = (MultipleLogon ?? "Continue").Trim();
+                    if (string.Equals(mode, "Fail", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("SAP Login: user is already logged on elsewhere (Multiple logon = Fail)");
+                    dynamic choice = string.Equals(mode, "Terminate", StringComparison.OrdinalIgnoreCase) ? terminateOption : continueOption;
+                    if (choice == null) choice = continueOption ?? terminateOption;
+                    choice.Select();
+                    Log.Information("SAP Login: multiple logon, chose " + mode);
+                    popup.SendVKey(0);
+                }
+                else if (CloseInfoPopups)
+                {
+                    string title = "";
+                    try { title = (string)popup.Text; } catch (Exception) { }
+                    Log.Information("SAP Login: closing popup '" + title + "'");
+                    popup.SendVKey(0);
+                }
+                else break;
+                SapGui.WaitWhileBusy(session, timeout);
+            }
+
+            string text;
+            var type = SapGui.Status(session, out text);
+            if (SapGui.Program(session) == "SAPMSYST" || type == "E" || type == "A")
+                throw new InvalidOperationException("SAP Login failed" + (string.IsNullOrEmpty(text) ? "" : ": SAP says: " + text));
+            Log.Information("SAP Login: logged in (" + SapGui.Transaction(session) + ")");
+        }
+    }
+
+    /// <summary>Like UiPath's Call Transaction: starts a transaction code in a session (like typing /n + code).</summary>
+    [DisplayName("SAP Call Transaction")]
+    [Description("Starts a transaction, e.g. \"VA01\", ending the current one first (like /nVA01).")]
+    [Designer(typeof(Designers.SapCallTransactionDesigner), typeof(System.ComponentModel.Design.IDesigner))]
+    public class SAPCallTransaction : CodeActivity
+    {
+        public SAPCallTransaction()
+        {
+            DisplayName = "SAP Call Transaction";
+            Timeout = new InArgument<TimeSpan>(TimeSpan.FromSeconds(60));
+        }
+
+        [RequiredArgument]
+        [Category("Input")]
+        [DisplayName("Transaction")]
+        [Description("Transaction code, e.g. \"VA01\" or \"MM03\".")]
+        public InArgument<string> TransactionCode { get; set; }
+
+        [Category("Input")]
+        [DisplayName("Session id")]
+        [Description("From SAP Logon. Empty = the active SAP session.")]
+        public InArgument<string> SessionId { get; set; }
+
+        [Category("Common")]
+        public InArgument<TimeSpan> Timeout { get; set; }
+
+        protected override void Execute(CodeActivityContext context)
+        {
+            var code = (TransactionCode.Get(context) ?? "").Trim();
+            if (code.StartsWith("/n", StringComparison.OrdinalIgnoreCase)) code = code.Substring(2);
+            if (code.Length == 0) throw new ArgumentException("SAP Call Transaction: Transaction is empty");
+            var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
+            dynamic engine = SapGui.GetEngine(TimeSpan.FromSeconds(5));
+            dynamic session = SapGui.FindSession(engine, SessionId == null ? null : SessionId.Get(context));
+            if (SapGui.Program(session) == "SAPMSYST")
+                throw new InvalidOperationException("SAP Call Transaction: session is still on the login screen. Use SAP Login first.");
+            SapGui.Focus(session);
+            session.StartTransaction(code);
+            SapGui.WaitWhileBusy(session, timeout);
+            SapGui.ThrowOnError(session, "SAP Call Transaction " + code);
+            var now = SapGui.Transaction(session);
+            if (!string.Equals(now, code, StringComparison.OrdinalIgnoreCase))
+                Log.Warning("SAP Call Transaction: asked for " + code + ", SAP shows " + now);
+            else
+                Log.Information("SAP Call Transaction: " + code);
+        }
+    }
+}

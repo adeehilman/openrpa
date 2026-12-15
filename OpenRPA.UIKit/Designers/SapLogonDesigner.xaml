@@ -1,0 +1,30 @@
+<sap:ActivityDesigner x:Class="OpenRPA.UIKit.Designers.SapLogonDesigner"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:s="clr-namespace:System;assembly=mscorlib"
+    xmlns:sec="clr-namespace:System.Security;assembly=mscorlib"
+    xmlns:sap="clr-namespace:System.Activities.Presentation;assembly=System.Activities.Presentation"
+    xmlns:sapv="clr-namespace:System.Activities.Presentation.View;assembly=System.Activities.Presentation"
+    xmlns:sapc="clr-namespace:System.Activities.Presentation.Converters;assembly=System.Activities.Presentation">
+    <sap:ActivityDesigner.Resources>
+        <sapc:ArgumentToExpressionConverter x:Key="ArgumentToExpressionConverter" />
+    </sap:ActivityDesigner.Resources>
+    <Grid MinWidth="260" MaxWidth="340">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Connection" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
+        <sapv:ExpressionTextBox Grid.Row="0" Grid.Column="1" Margin="0,3,0,3" HintText="&quot;PRD - Production&quot;"
+            OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+            Expression="{Binding Path=ModelItem.ConnectionName, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=In}" />
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Session id" VerticalAlignment="Center" Margin="0,3,8,3" Foreground="#FF5A6570" />
+        <sapv:ExpressionTextBox Grid.Row="1" Grid.Column="1" Margin="0,3,0,3" HintText="Variable (optional)" UseLocationExpression="True"
+            OwnerActivity="{Binding Path=ModelItem}" ExpressionType="s:String"
+            Expression="{Binding Path=ModelItem.SessionId, Mode=TwoWay, Converter={StaticResource ArgumentToExpressionConverter}, ConverterParameter=Out}" />
+    </Grid>
+</sap:ActivityDesigner>

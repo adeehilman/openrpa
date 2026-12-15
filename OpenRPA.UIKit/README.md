@@ -12,6 +12,9 @@ Plugin OpenRPA yang meniru cara kerja **modern UI automation** di UiPath, supaya
 | **Get Text** | Get Text | Membaca teks/nilai target ke variabel |
 | **Check App State** | Check App State | Menunggu target, lalu menjalankan cabang *Target appears* atau *Target does not appear* |
 | **Keyboard Shortcuts** | Keyboard Shortcuts | Mengirim `Ctrl+S`, `Alt+F4`, `F5`, atau notasi UiPath `[d(ctrl)][k(s)][u(ctrl)]`. Ada tombol **Record** |
+| **SAP Logon** | SAP Logon | Membuka SAP Logon bila perlu, lalu membuka koneksi dari daftar SAP Logon berdasarkan namanya. Output: Session id |
+| **SAP Login** | SAP Login | Mengisi client, user, password (SecureString dari Get Credentials), bahasa; menangani popup multiple logon; gagal dengan pesan SAP bila login ditolak |
+| **SAP Call Transaction** | Call Transaction | Menjalankan T-code (seperti `/nVA01`), gagal bila SAP memberi pesan error |
 | **Set Text (Target)** | Set Text | Activity lama, tetap ada untuk workflow yang sudah memakainya |
 | **Message Box**, **UIKit Version** | Message Box | Utilitas |
 
@@ -32,6 +35,18 @@ Use Application/Browser   [Indicate application → klik jendela SAP Logon/Chrom
 1. Tarik **Use Application/Browser** ke designer, klik **Indicate application**. OpenRPA bersembunyi; arahkan mouse ke aplikasi (jendelanya diberi kotak biru), lalu klik. Selector jendela, screenshot, dan path program terisi otomatis. **Esc** membatalkan.
 2. Tarik activity lain ke dalam kotak **Do**, lalu klik **Indicate target on screen** di masing-masing (kotak hijau, klik elemennya).
 3. **Selector...** membuka jendela selector OpenRPA (padanan UI Explorer) untuk mengedit selector. **Highlight** mencari target sekarang dan memberinya garis merah.
+
+## SAP (mirip UiPath)
+
+```
+Get Credentials ("SAP_PRD")            → username, password (SecureString)
+SAP Logon       Connection "PRD - Production"   → sessionId
+SAP Login       Client "100", User username, Password password, Language "EN", Session id sessionId
+SAP Call Transaction  "VA01", Session id sessionId
+… (Use Application/Browser ke jendela SAP + Type Into / Click / Get Text untuk isi layar)
+```
+
+Memakai SAP GUI Scripting langsung (tanpa SAP bridge OpenRPA). Syarat: scripting aktif di SAP GUI (*Options → Accessibility & Scripting → Scripting*) dan di server SAP (`sapgui/user_scripting = TRUE`, minta Basis). Session id boleh dikosongkan: SAP Login memakai sesi yang sedang di layar login, Call Transaction memakai sesi aktif.
 
 ## Targeting methods
 
