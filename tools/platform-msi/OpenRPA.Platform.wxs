@@ -25,7 +25,6 @@
 
     <Icon Id="OpenRPAIcon" SourceFile="$(var.RepoRoot)\OpenRPA\Resources\open_rpa.ico" />
     <Property Id="ARPPRODUCTICON" Value="OpenRPAIcon" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <!-- Wizard: welcome + licence, progress, finish with "Open OpenRPA Robot now". -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoRoot)\tools\platform-msi\License.rtf" />

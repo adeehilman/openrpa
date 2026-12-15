@@ -76,7 +76,10 @@ jobs:
           $msis = @($rel.assets | Where-Object { $_.name -like "*.msi" })
           Write-Output ("::notice title=OpenRPA release::" + $rel.tag_name + " assets: " + (($rel.assets | ForEach-Object { "$($_.name) ($([math]::Round($_.size / 1MB)) MB)" }) -join ", "))
           if ($msis.Count -eq 0) { Write-Output "::error title=No MSI in OpenRPA $($rel.tag_name)::see the notice for its assets"; exit 1 }
-          $asset = $msis | Sort-Object { if ($_.name -match 'x86|32') { 1 } else { 0 } } | Select-Object -First 1
+          # Plain OpenRPA.msi; the OpenRPA.py.3.x.msi variants also bundle Python.
+          $asset = $msis | Where-Object { $_.name -eq "OpenRPA.msi" } | Select-Object -First 1
+          if (-not $asset) { $asset = $msis | Where-Object { $_.name -notmatch '\.py\.' } | Select-Object -First 1 }
+          if (-not $asset) { $asset = $msis | Select-Object -First 1 }
           New-Item -ItemType Directory -Force out | Out-Null
           Invoke-WebRequest -UseBasicParsing -Headers @{ "User-Agent" = "openrpa-platform-ci" } -Uri $asset.browser_download_url -OutFile out\OpenRPA.msi
           $hash = (Get-FileHash out\OpenRPA.msi -Algorithm SHA256).Hash
