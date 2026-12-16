@@ -58,7 +58,7 @@ Perbedaan dengan UiPath yang disengaja: OpenRPA memuat satu versi per paket per 
 - [x] 1. Activity SDK + AutoDesigner: `tools/activity-sdk`, AutoDesigner di UIKit. Build paket contoh di Linux terbukti (lokal dengan DLL stub; CI dengan DLL asli di runner Ubuntu). Tampilan di OpenRPA belum diuji
 - [x] 2. Server paket: BaGetter di `tools/package-portal/docker-compose.yml`
 - [x] 3. Portal: upload, build, cek (activity + kompatibilitas), unduh, publish, login. Smoke test end-to-end lolos (lokal; CI menjalankannya juga). Promote/rollback menunggu tahap 6
-- [ ] 4. Skill AI
+- [x] 4. Skill AI: `tools/activity-sdk/skill/openrpa-activity-builder` (+ zip di release), contoh `Company.Activities.Samples` (UIKit target + SAP) ikut dibuild CI. Panduan developer: `PANDUAN-DEVELOPER.md`. Belum dicoba di claude.ai
 - [ ] 5. Package Manager
 - [ ] 6. Set robot pilot/stable
 - [ ] 7. UIKit lewat jalur yang sama

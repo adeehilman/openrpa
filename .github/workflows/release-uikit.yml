@@ -164,6 +164,8 @@ jobs:
           Copy-Item tools\activity-sdk\build.sh, tools\activity-sdk\README.md sdk\
           Get-ChildItem sdk\lib | ForEach-Object { "  sdk/lib/$($_.Name)" }
           Compress-Archive -Path sdk\* -DestinationPath release\OpenRPA.ActivitySDK.zip
+          # AI skill for claude.ai (Settings > Capabilities > Skills > Upload): the zip holds the skill folder.
+          Compress-Archive -Path tools\activity-sdk\skill\openrpa-activity-builder -DestinationPath release\openrpa-activity-builder-skill.zip
           "### OpenRPA Platform $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
           Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1KB)) KB)" } | Out-File $env:GITHUB_STEP_SUMMARY -Append
 
@@ -199,8 +201,8 @@ jobs:
           python3 repo/tools/activity-sdk/extract-zip.py release/OpenRPA.ActivitySDK.zip sdk
           ls sdk sdk/lib | tee sdk-build.log
           chmod +x sdk/build.sh
-          sdk/build.sh sdk/samples/Company.Activities.Http 1.0.${GITHUB_RUN_NUMBER} packages 2>&1 | tee -a sdk-build.log
-          python3 -c "import zipfile,glob; print(zipfile.ZipFile(glob.glob('packages/*.nupkg')[0]).namelist())"
+          for pkg in sdk/samples/*/; do sdk/build.sh "$pkg" 1.0.${GITHUB_RUN_NUMBER} packages 2>&1 | tee -a sdk-build.log; done
+          python3 -c "import zipfile,glob; [print(p, zipfile.ZipFile(p).namelist()) for p in glob.glob('packages/*.nupkg')]"
           echo "::notice title=Linux package build::$(ls packages)"
       - name: Portal end-to-end test (BaGetter in Docker)
         shell: bash
