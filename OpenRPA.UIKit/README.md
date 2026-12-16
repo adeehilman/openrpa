@@ -51,6 +51,10 @@ SAP Logon   SAP Logon path, Connection name "PRD - Production"
 
 Memakai SAP GUI Scripting langsung (tanpa SAP bridge OpenRPA). Syarat: scripting aktif di SAP GUI (*Options → Accessibility & Scripting → Scripting*) dan di server SAP (`sapgui/user_scripting = TRUE`, minta Basis).
 
+## AutoDesigner (untuk paket activity tanpa XAML)
+
+`OpenRPA.UIKit.Designers.AutoDesigner` membuat tampilan activity otomatis dari propertinya: argumen Input/Output/Required jadi kotak isian, properti bertipe `Activity` jadi kotak drop. Dipakai oleh paket buatan tim lewat `tools/activity-sdk`.
+
 ## Targeting methods
 
 Setiap target dicari berurutan, seperti *Targeting methods* di UiPath:

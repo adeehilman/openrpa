@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Project file the Activity SDK (and the Package Portal) uses for every activity package.
+    The package's own folder holds only .cs files; build.sh copies them next to this file.
+    Builds on Linux or Windows with the .NET SDK alone: no Visual Studio, no XAML.
+    Properties set by build.sh: PackageId, Version, SdkLib (folder with the OpenRPA reference DLLs).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <AssemblyName>$(PackageId)</AssemblyName>
+    <RootNamespace>$(PackageId)</RootNamespace>
+    <Authors>RPA team</Authors>
+    <Description>OpenRPA activity package $(PackageId)</Description>
+    <PackageTags>OpenRPA activities</PackageTags>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IncludeSymbols>false</IncludeSymbols>
+    <IsPackable>true</IsPackable>
+    <NoWarn>$(NoWarn);NU5104;NU5128</NoWarn>
+    <!-- Only the package's own DLL goes into the .nupkg: OpenRPA and UIKit are already on every PC. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- .NET Framework 4.6.2 reference assemblies, so this builds on Linux. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Activities" />
+    <Reference Include="System.Activities.Presentation" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <SdkDll Include="$(SdkLib)/*.dll" />
+    <Reference Include="@(SdkDll)">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

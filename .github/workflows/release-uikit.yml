@@ -15,6 +15,7 @@ on:
       - 'tools/launcher/**'
       - 'tools/launcher-tests/**'
       - 'tools/platform-msi/**'
+      - 'tools/activity-sdk/**'
       - '.github/workflows/release-uikit.yml'
   workflow_dispatch:
 
@@ -155,23 +156,82 @@ jobs:
           Copy-Item out\OpenRPA-Platform.msi deploy\2-OpenRPA-Platform.msi
           Copy-Item tools\platform-msi\install.cmd, tools\platform-msi\README.md deploy\
           Compress-Archive -Path deploy\* -DestinationPath release\OpenRPA-Platform-Deploy.zip
+          # Activity SDK: OpenRPA reference DLLs + template + build script, for building activity packages on Linux.
+          New-Item -ItemType Directory -Force sdk\lib | Out-Null
+          Get-ChildItem out\OpenRPA.UIKit\*.dll | Where-Object { $_.Name -match '^(OpenRPA\.|FlaUI|Newtonsoft\.Json|NLog|Interop\.)' } | Copy-Item -Destination sdk\lib
+          Copy-Item -Recurse tools\activity-sdk\template, tools\activity-sdk\samples sdk\
+          Copy-Item tools\activity-sdk\build.sh, tools\activity-sdk\README.md sdk\
+          Get-ChildItem sdk\lib | ForEach-Object { "  sdk/lib/$($_.Name)" }
+          Compress-Archive -Path sdk\* -DestinationPath release\OpenRPA.ActivitySDK.zip
           "### OpenRPA Platform $env:VERSION" | Out-File $env:GITHUB_STEP_SUMMARY -Append
           Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1KB)) KB)" } | Out-File $env:GITHUB_STEP_SUMMARY -Append
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release/
+          retention-days: 5
+
+  # Proves activity packages build on Linux (as the Package Portal will) with the real SDK DLLs.
+  sdk-linux:
+    needs: release
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build the sample activity package on Linux
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir sdk && cd sdk && unzip -q ../release/OpenRPA.ActivitySDK.zip
+          chmod +x build.sh
+          ./build.sh samples/Company.Activities.Http 1.0.${GITHUB_RUN_NUMBER} ../packages 2>&1 | tee ../sdk-build.log || {
+            errs=$(grep -E 'error' ../sdk-build.log | sort -u | head -40 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            echo "::error title=Linux package build errors::$errs"; exit 1; }
+          unzip -l ../packages/*.nupkg
+          echo "::notice title=Linux package build::$(ls ../packages)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-packages
+          path: packages/
+          retention-days: 5
+
+  publish:
+    needs: [release, sdk-linux]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      OPENRPA_VERSION: "1.4.57.13"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: sample-packages
+          path: release
       - name: Publish GitHub Release
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          $tag = "uikit-v$env:VERSION"
-          $whatsnew = if ($env:COMMIT_MSG) { ($env:COMMIT_MSG -split "`n")[0] } else { "Manual build" }
-          $notes = "What's new: $whatsnew`n`n" +
-                   "**User PC:** download ``OpenRPA-Platform-Setup.exe`` and run it. It installs OpenRPA $env:OPENRPA_VERSION and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check.`n`n" +
-                   "**IT (GPO/SCCM):** ``OpenRPA-Platform-Deploy.zip`` holds ``1-OpenRPA.msi`` and ``2-OpenRPA-Platform.msi`` (install in that order) and ``install.cmd``. Example: ``install.cmd /qn SERVERURL=wss://rpa.company.local/``.`n`n" +
-                   "``OpenRPA.UIKit.zip`` is downloaded by the launcher for automatic plugin updates; you do not need it.`n`n" +
-                   "Built from commit ${{ github.sha }} on ${{ github.ref_name }}."
-          gh release create $tag release\OpenRPA-Platform-Setup.exe release\OpenRPA-Platform-Deploy.zip release\OpenRPA.UIKit.zip `
-            --repo "${{ github.repository }}" --target "${{ github.sha }}" `
-            --title "OpenRPA Platform $env:VERSION" --notes $notes --latest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tag="uikit-v${VERSION}"
+          whatsnew="${COMMIT_MSG%%$'\n'*}"; [ -n "$whatsnew" ] || whatsnew="Manual build"
+          notes=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s' \
+            "What's new: $whatsnew" \
+            "**User PC:** download \`OpenRPA-Platform-Setup.exe\` and run it. It installs OpenRPA ${OPENRPA_VERSION} and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check." \
+            "**IT (GPO/SCCM):** \`OpenRPA-Platform-Deploy.zip\` holds \`1-OpenRPA.msi\` and \`2-OpenRPA-Platform.msi\` (install in that order) and \`install.cmd\`. Example: \`install.cmd /qn SERVERURL=wss://rpa.company.local/\`." \
+            "**Activity developers:** \`OpenRPA.ActivitySDK.zip\` builds activity packages (.cs only, no Visual Studio) into .nupkg; \`Company.Activities.Http.*.nupkg\` is the sample, built on Linux." \
+            "\`OpenRPA.UIKit.zip\` is downloaded by the launcher for automatic plugin updates; you do not need it." \
+            "Built from commit ${GITHUB_SHA} on ${GITHUB_REF_NAME}.")
+          gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "OpenRPA Platform ${VERSION}" --notes "$notes" --latest
