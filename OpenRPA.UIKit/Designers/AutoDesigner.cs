@@ -74,7 +74,7 @@ namespace OpenRPA.UIKit.Designers
             return type.Name;
         }
 
-        private UIElement Build(ModelItem item)
+        private System.Windows.UIElement Build(ModelItem item)
         {
             var panel = new StackPanel { MinWidth = 260, MaxWidth = 380 };
             if (item == null) return panel;
