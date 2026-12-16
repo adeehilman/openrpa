@@ -63,3 +63,7 @@
 #*.RTF   diff=astextplain
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+# Shell scripts run on Linux even when checked out/packed on Windows
+*.sh text eol=lf
+*.py text eol=lf

@@ -15,6 +15,9 @@ with zipfile.ZipFile(src) as z:
         if not dest.startswith(target + os.sep):
             continue
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with z.open(info) as r, open(dest, "wb") as w:
-            w.write(r.read())
+        data = z.read(info)
+        if dest.endswith(".sh"):
+            data = data.replace(b"\r\n", b"\n")  # packed on Windows
+        with open(dest, "wb") as w:
+            w.write(data)
 print("extracted", src, "->", target)
