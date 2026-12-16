@@ -1,0 +1,41 @@
+# RPA Package Portal + package server (BaGetter, NuGet feed).
+#   cp .env.example .env   # set FEED_API_KEY and PORTAL_ADMIN_PASSWORD
+#   ./update-sdk.sh OpenRPA.ActivitySDK.zip
+#   docker compose up -d --build
+name: rpa-packages
+
+services:
+  packages:
+    image: bagetter/bagetter:${BAGETTER_VERSION:-1.6.6}
+    restart: unless-stopped
+    environment:
+      ApiKey: ${FEED_API_KEY:?set FEED_API_KEY in .env}
+      Storage__Type: FileSystem
+      Storage__Path: /data
+      Database__Type: Sqlite
+      Database__ConnectionString: Data Source=/data/bagetter.db
+      Search__Type: Database
+    volumes:
+      - packages_data:/data
+    ports:
+      - "${PACKAGES_PORT:-5000}:8080"
+
+  portal:
+    build:
+      context: ..
+      dockerfile: package-portal/Dockerfile
+    restart: unless-stopped
+    depends_on: [packages]
+    environment:
+      FEED_URL: http://packages:8080
+      FEED_API_KEY: ${FEED_API_KEY}
+      PORTAL_ADMIN_PASSWORD: ${PORTAL_ADMIN_PASSWORD:-}
+    volumes:
+      - portal_data:/data
+      - ./sdk:/sdk:ro
+    ports:
+      - "${PORTAL_PORT:-5080}:8080"
+
+volumes:
+  packages_data:
+  portal_data:

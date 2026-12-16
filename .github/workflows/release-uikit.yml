@@ -16,6 +16,7 @@ on:
       - 'tools/launcher-tests/**'
       - 'tools/platform-msi/**'
       - 'tools/activity-sdk/**'
+      - 'tools/package-portal/**'
       - '.github/workflows/release-uikit.yml'
   workflow_dispatch:
 
@@ -186,17 +187,28 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/checkout@v4
+        with:
+          path: repo
       - name: Build the sample activity package on Linux
         shell: bash
         run: |
+          set -eo pipefail
+          trap 'echo "::error title=Linux SDK step failed::line $LINENO: $(tail -c 3000 sdk-build.log 2>/dev/null | sed ":a;N;\$!ba;s/%/%25/g;s/\n/%0A/g")"' ERR
+          # The zip is made on Windows; entry names may use backslashes.
+          python3 repo/tools/activity-sdk/extract-zip.py release/OpenRPA.ActivitySDK.zip sdk
+          ls sdk sdk/lib | tee sdk-build.log
+          chmod +x sdk/build.sh
+          sdk/build.sh sdk/samples/Company.Activities.Http 1.0.${GITHUB_RUN_NUMBER} packages 2>&1 | tee -a sdk-build.log
+          python3 -c "import zipfile,glob; print(zipfile.ZipFile(glob.glob('packages/*.nupkg')[0]).namelist())"
+          echo "::notice title=Linux package build::$(ls packages)"
+      - name: Portal end-to-end test (BaGetter in Docker)
+        shell: bash
+        run: |
           set -o pipefail
-          mkdir sdk && cd sdk && unzip -q ../release/OpenRPA.ActivitySDK.zip
-          chmod +x build.sh
-          ./build.sh samples/Company.Activities.Http 1.0.${GITHUB_RUN_NUMBER} ../packages 2>&1 | tee ../sdk-build.log || {
-            errs=$(grep -E 'error' ../sdk-build.log | sort -u | head -40 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
-            echo "::error title=Linux package build errors::$errs"; exit 1; }
-          unzip -l ../packages/*.nupkg
-          echo "::notice title=Linux package build::$(ls ../packages)"
+          bash repo/tools/package-portal/smoke-test.sh sdk 2>&1 | tee smoke.log || {
+            echo "::error title=Portal smoke test::$(tail -c 3000 smoke.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"; exit 1; }
+          echo "::notice title=Portal smoke test::$(grep -E '^(PASS|FAIL)' smoke.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
       - uses: actions/upload-artifact@v4
         with:
           name: sample-packages
