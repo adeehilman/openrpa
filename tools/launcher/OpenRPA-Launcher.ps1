@@ -39,6 +39,9 @@ param(
     [string]$ShortcutName = "",
     [string]$ShortcutCmd = "Start-OpenRPA.cmd",
     [string]$OpenRPAPath = "",
+    [string]$PackageFeed = "",
+    [ValidateSet("", "pilot", "stable")]
+    [string]$Channel = "",
     [switch]$SignOut,
     [switch]$NoShortcut,
     [switch]$NoUpdate,
@@ -92,6 +95,10 @@ $UpdateSource = Pick $UpdateSource "updateSource" "github"
 $Repo = Pick $Repo "repo" "adeehilman/openrpa"
 $ShortcutName = Pick $ShortcutName "shortcutName" ""
 $OpenRPAPath = Pick $OpenRPAPath "openrpaPath" ""
+# Company package server (BaGetter). When set, the launcher installs the robot set (pilot/stable),
+# which includes OpenRPA.UIKit and the team's packages, instead of the single UIKit plugin.
+$PackageFeed = Pick $PackageFeed "packageFeed" ""
+$Channel = Pick $Channel "channel" "stable"
 if ($Mode -and $Mode -notin @("agent", "designer")) { Say "mode must be 'agent' or 'designer', not '$Mode'" "Red"; exit 1 }
 if ($ServerUrl -and $ServerUrl -notmatch '^wss?://') { Say "serverUrl must start with wss:// (got '$ServerUrl')" "Red"; exit 1 }
 if ($ServerUrl -and -not $ServerUrl.EndsWith("/")) { $ServerUrl += "/" }
@@ -275,7 +282,23 @@ function Save-LastCheck([string]$result) {
     } catch { }
 }
 
+function Update-FromPackageServer {
+    Import-Module (Join-Path $script_dir "RpaPackages.psm1") -Force
+    Say "Package server   : $PackageFeed (set $Channel)"
+    if ($CheckOnly) {
+        $set = Get-RpaSet $PackageFeed $Channel
+        if ($set) { Say ("Set {0} {1}: {2} (CheckOnly)" -f $set.Id, $set.Version, (($set.Packages | ForEach-Object { "$($_.Id) $($_.Version)" }) -join ", ")) "Yellow" }
+        return
+    }
+    $result = Sync-RpaSet -Feed $PackageFeed -Channel $Channel -Extensions $extensions -StateFile (Join-Path $home_dir "packages.json") -Log { param($m) Say $m }
+    if ($result.Changed.Count -gt 0) { Say ("Installed {0} package change(s) from set {1}" -f $result.Changed.Count, $result.Set.Version) "Green" }
+}
+
 if ($NoUpdate) { Say "Plugin update skipped (-NoUpdate)." }
+elseif ($PackageFeed) {
+    try { Update-FromPackageServer; Save-LastCheck "ok" }
+    catch { Say "Package update skipped: $($_.Exception.Message)" "Yellow"; Save-LastCheck ("failed: " + $_.Exception.Message) }
+}
 else {
     try { Update-Plugin; Save-LastCheck "ok" }
     catch { Say "Update check skipped: $($_.Exception.Message)" "Yellow"; Save-LastCheck ("failed: " + $_.Exception.Message) }

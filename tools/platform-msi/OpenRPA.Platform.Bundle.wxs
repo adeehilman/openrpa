@@ -25,6 +25,8 @@
     <!-- Overridable from the command line, passed on to OpenRPA-Platform.msi. -->
     <Variable Name="SERVERURL" Type="string" Value="wss://openrpa.adehilman.my.id/" bal:Overridable="yes" />
     <Variable Name="UPDATESOURCE" Type="string" Value="github" bal:Overridable="yes" />
+    <Variable Name="PACKAGEFEED" Type="string" Value=" " bal:Overridable="yes" />
+    <Variable Name="CHANNEL" Type="string" Value="stable" bal:Overridable="yes" />
 
     <!-- "Launch" button on the last page opens OpenRPA Robot. -->
     <Variable Name="LaunchTarget" Type="string" Value="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe" />
@@ -36,6 +38,8 @@
       <MsiPackage Id="OpenRPAPlatform" SourceFile="$(var.PlatformMsi)" Vital="yes">
         <MsiProperty Name="SERVERURL" Value="[SERVERURL]" />
         <MsiProperty Name="UPDATESOURCE" Value="[UPDATESOURCE]" />
+        <MsiProperty Name="PACKAGEFEED" Value="[PACKAGEFEED]" />
+        <MsiProperty Name="CHANNEL" Value="[CHANNEL]" />
       </MsiPackage>
     </Chain>
   </Bundle>

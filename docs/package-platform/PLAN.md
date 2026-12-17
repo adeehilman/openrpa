@@ -59,7 +59,8 @@ Perbedaan dengan UiPath yang disengaja: OpenRPA memuat satu versi per paket per 
 - [x] 2. Server paket: BaGetter di `tools/package-portal/docker-compose.yml`
 - [x] 3. Portal: upload, build, cek (activity + kompatibilitas), unduh, publish, login. Smoke test end-to-end lolos (lokal; CI menjalankannya juga). Promote/rollback menunggu tahap 6
 - [x] 4. Skill AI: `tools/activity-sdk/skill/openrpa-activity-builder` (+ zip di release), contoh `Company.Activities.Samples` (UIKit target + SAP) ikut dibuild CI. Panduan developer: `PANDUAN-DEVELOPER.md`. Belum dicoba di claude.ai
-- [ ] 5. Package Manager
-- [ ] 6. Set robot pilot/stable
-- [ ] 7. UIKit lewat jalur yang sama
+- [x] 5. Package Manager: `tools/platform-msi/PackageManager.ps1` (Start Menu), modul bersama `tools/launcher/RpaPackages.psm1` (install, pin, uninstall, sync set). Tampilan WinForms belum dicoba di Windows; fungsi modulnya diuji di CI
+- [x] 6. Set robot: `RPA.Set.Pilot` / `RPA.Set.Stable` (metapackage), halaman **Set robot** di portal (masuk pilot, promote, rollback, keluarkan). Launcher/task memasang isi set bila `PACKAGEFEED` diisi; MSI punya properti `PACKAGEFEED`, `CHANNEL`
+- [x] 7. UIKit lewat jalur yang sama: CI membuat `OpenRPA.UIKit.<versi>.nupkg`, diimpor lewat portal (**Import paket jadi**)
+- Smoke test CI (23 pemeriksaan): build, kompatibilitas, publish, import UIKit, pilot, promote, PC sync (naik, turun, hapus, pin, unpin), rollback
 - [ ] 8. Uji coba tim

@@ -11,6 +11,7 @@ Yang dipasang:
 | Start Menu | **Check for OpenRPA updates** (pasang update sekarang) |
 | Task Scheduler | `OpenRPA Platform Update`: cek update plugin saat logon dan tiap 4 jam. Update dipasang hanya saat OpenRPA tertutup |
 | Setting | `HKCU\Software\OpenRPA-Platform` (`ServerUrl`, `UpdateSource`, `Repo`, `OpenRPAPath`) |
+| Start Menu | **OpenRPA Package Manager**: paket activity dari server paket, Install / Update / Rollback / Uninstall, pasang dari file untuk tes |
 | Start Menu | **About OpenRPA Platform**: versi Platform, plugin UIKit, OpenRPA, server, mode, cek update terakhir |
 
 ## Pemasangan
@@ -33,6 +34,8 @@ msiexec /i OpenRPA-Platform.msi SERVERURL=wss://rpa.perusahaan.local/ UPDATESOUR
 | `UPDATESOURCE` | `github` | `github`, atau folder/share berisi `latest.json` + `OpenRPA.UIKit.zip` |
 | `REPO` | `adeehilman/openrpa` | Repo GitHub untuk `UPDATESOURCE=github` |
 | `OPENRPAPATH` | (cari otomatis) | Path `OpenRPA.exe` bila tidak ditemukan otomatis |
+| `PACKAGEFEED` | (kosong) | Server paket perusahaan, mis. `http://rpa-server:5000`. Bila diisi, PC memasang **set robot** (UIKit + paket tim) dari server itu, bukan UIKit dari `UPDATESOURCE` |
+| `CHANNEL` | `stable` | Set yang diikuti PC ini: `stable` (semua) atau `pilot` (PC uji) |
 
 Saat upgrade ke versi MSI yang lebih baru, sertakan lagi properti yang sama. Kalau tidak, nilai default yang dipakai.
 

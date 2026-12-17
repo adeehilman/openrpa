@@ -18,9 +18,11 @@ Tidak perlu Visual Studio, tidak perlu membuka kode OpenRPA. Yang dibutuhkan: br
    - **siap publish** ✅ → lanjut langkah 5.
    - **gagal** ❌ → salin isi **Log build**, tempel ke chat Claude: "build gagal, ini lognya". Dapat zip baru → kembali ke langkah 3.
    - **ditahan** ⚠️ → versi ini menghapus/mengganti properti versi lama. Tempel pesan di halaman itu ke Claude.
-5. **Tes:** klik **Unduh DLL untuk tes**. Tutup OpenRPA (juga dari tray), salin DLL ke `Documents\OpenRPA\extensions`, buka OpenRPA. Activity ada di toolbox kategori `Company.Activities.<Nama>`. Coba di workflow.
+5. **Tes:** klik **Unduh .nupkg**. Tutup OpenRPA (juga dari tray), buka **OpenRPA Package Manager** (Start Menu) → **Install from file...** → pilih file itu. Buka OpenRPA; activity ada di toolbox kategori `Company.Activities.<Nama>`. Coba di workflow.
 6. Minta satu teman mencoba juga (langkah 5).
-7. Klik **Publish ke server paket**.
+7. Klik **Publish ke server paket**, lalu **Masukkan ke set pilot**. Robot/PC pilot ikut memasangnya.
+8. Setelah aman di pilot: **Set robot → Promote pilot → stable**. Bila ada masalah: **Rollback ke sini** pada versi set sebelumnya.
+9. Di Package Manager, klik **Follow set** pada paket yang tadi dipasang dari file, supaya PC-mu kembali mengikuti set.
 
 ## Aturan singkat
 

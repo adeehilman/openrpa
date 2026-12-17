@@ -36,6 +36,9 @@ app.UseAuthorization();
 
 var feed = new Feed(config, app.Services.GetRequiredService<IHttpClientFactory>());
 var builds = new Builds(config, feed);
+var sets = new Sets(feed, config);
+string Who(HttpContext ctx) => ctx.User.Identity?.Name ?? "?";
+IResult Fail(string message) => Results.Text(Html.PageText("Gagal", Html.Error(message)), "text/html; charset=utf-8");
 
 app.MapGet("/login", (HttpContext ctx) => Html.Page("Login", Html.LoginForm(ctx.Request.Query["error"].Count > 0)));
 app.MapPost("/login", async (HttpContext ctx) =>
@@ -92,6 +95,79 @@ app.MapPost("/builds/{id}/publish", async (string id, HttpContext ctx) =>
     if (b == null) return Results.NotFound();
     await builds.Publish(b, ctx.User.Identity?.Name ?? "?");
     return Results.Redirect("/builds/" + id);
+}).RequireAuthorization().DisableAntiforgery();
+
+app.MapPost("/import", async (HttpContext ctx) =>
+{
+    var form = await ctx.Request.ReadFormAsync();
+    var file = form.Files["nupkg"];
+    if (file == null || file.Length == 0) return Fail("Pilih file .nupkg dulu.");
+    var build = await builds.Import(file, form["notes"].ToString().Trim(), Who(ctx));
+    return Results.Redirect("/builds/" + build.Id);
+}).RequireAuthorization().DisableAntiforgery();
+
+// Robot sets: add a published package to pilot, promote pilot to stable, roll a set back, remove from pilot.
+app.MapGet("/sets", async () =>
+{
+    var data = new Dictionary<string, List<SetVersion>>();
+    foreach (var ch in Sets.Channels) data[ch] = await sets.History(ch);
+    return Html.Page("Set robot", Html.SetsPage(data, feed.Error));
+}).RequireAuthorization();
+
+app.MapPost("/builds/{id}/pilot", async (string id, HttpContext ctx) =>
+{
+    var b = builds.Get(id);
+    if (b == null) return Results.NotFound();
+    if (b.Status != "published") return Fail("Publish dulu ke server paket sebelum masuk set pilot.");
+    try
+    {
+        var current = (await sets.Current("pilot"))?.Packages ?? new List<SetEntry>();
+        var next = current.Where(p => !p.Id.Equals(b.PackageId, StringComparison.OrdinalIgnoreCase)).Append(new SetEntry(b.PackageId, b.Version));
+        await sets.Publish("pilot", next, b.PackageId + " " + b.Version + " masuk pilot", Who(ctx));
+    }
+    catch (Exception ex) { return Fail(ex.Message); }
+    return Results.Redirect("/sets");
+}).RequireAuthorization().DisableAntiforgery();
+
+app.MapPost("/sets/promote", async (HttpContext ctx) =>
+{
+    try
+    {
+        var pilot = await sets.Current("pilot");
+        if (pilot == null || pilot.Packages.Count == 0) return Fail("Set pilot masih kosong.");
+        await sets.Publish("stable", pilot.Packages, "Promote dari pilot " + pilot.Version, Who(ctx));
+    }
+    catch (Exception ex) { return Fail(ex.Message); }
+    return Results.Redirect("/sets");
+}).RequireAuthorization().DisableAntiforgery();
+
+app.MapPost("/sets/{channel}/rollback", async (string channel, HttpContext ctx) =>
+{
+    if (!Sets.IsChannel(channel)) return Results.NotFound();
+    var form = await ctx.Request.ReadFormAsync();
+    var version = form["version"].ToString();
+    try
+    {
+        var target = (await sets.History(channel, 100)).FirstOrDefault(v => v.Version == version);
+        if (target == null) return Fail("Versi set " + version + " tidak ditemukan.");
+        await sets.Publish(channel, target.Packages, "Rollback ke " + channel + " " + version, Who(ctx));
+    }
+    catch (Exception ex) { return Fail(ex.Message); }
+    return Results.Redirect("/sets");
+}).RequireAuthorization().DisableAntiforgery();
+
+app.MapPost("/sets/pilot/remove", async (HttpContext ctx) =>
+{
+    var form = await ctx.Request.ReadFormAsync();
+    var id = form["id"].ToString();
+    try
+    {
+        var current = await sets.Current("pilot");
+        if (current == null) return Results.Redirect("/sets");
+        await sets.Publish("pilot", current.Packages.Where(p => !p.Id.Equals(id, StringComparison.OrdinalIgnoreCase)), id + " dikeluarkan dari pilot", Who(ctx));
+    }
+    catch (Exception ex) { return Fail(ex.Message); }
+    return Results.Redirect("/sets");
 }).RequireAuthorization().DisableAntiforgery();
 
 app.MapGet("/health", () => Results.Text("ok"));
@@ -240,6 +316,8 @@ public class BuildInfo
     public List<string> Breaking { get; set; } = new();
     public List<string> Added { get; set; } = new();
     public string Sha256 { get; set; }
+    /// <summary>"zip" (built here) or "nupkg" (imported, e.g. OpenRPA.UIKit from a release)</summary>
+    public string Source { get; set; } = "zip";
     public string PublishedBy { get; set; }
     public DateTime? Published { get; set; }
 }
@@ -291,15 +369,55 @@ public class Builds
         return b;
     }
 
+    /// <summary>Import a ready .nupkg (one DLL under lib/net462), e.g. OpenRPA.UIKit from a GitHub release.</summary>
+    public async Task<BuildInfo> Import(IFormFile file, string notes, string user)
+    {
+        var b = new BuildInfo
+        {
+            Id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant(),
+            UploadedBy = user, Notes = notes, Created = DateTime.Now, Status = "queued", PackageId = "?", Source = "nupkg",
+        };
+        Directory.CreateDirectory(Dir(b.Id));
+        await using (var s = File.Create(Path.Combine(Dir(b.Id), "upload.nupkg"))) await file.CopyToAsync(s);
+        Save(b);
+        Append(b.Id, "Import " + file.FileName + " (" + file.Length / 1024 + " KB) oleh " + user);
+        _ = Task.Run(() => Run(b));
+        return b;
+    }
+
+    public static (string id, string version) ReadNuspec(string nupkg)
+    {
+        using var zip = ZipFile.OpenRead(nupkg);
+        var entry = zip.Entries.FirstOrDefault(e => !e.FullName.Contains('/') && e.Name.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
+            ?? throw new UserError("Bukan paket NuGet (.nuspec tidak ada)");
+        using var stream = entry.Open();
+        var doc = System.Xml.Linq.XDocument.Load(stream);
+        var meta = doc.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "metadata") ?? throw new UserError("nuspec tanpa metadata");
+        string Get(string n) => meta.Elements().FirstOrDefault(e => e.Name.LocalName == n)?.Value?.Trim();
+        return (Get("id"), Get("version"));
+    }
+
     private async Task Run(BuildInfo b)
     {
         await OneAtATime.WaitAsync();
         try
         {
             b.Status = "building"; Save(b);
-            var src = Path.Combine(Dir(b.Id), "src");
-            b.PackageId = Extract(Path.Combine(Dir(b.Id), "upload.zip"), src, b.Id);
-            var pkgDir = Path.Combine(src, b.PackageId);
+            string pkgDir = null;
+            if (b.Source == "nupkg")
+            {
+                var (nid, nver) = ReadNuspec(Path.Combine(Dir(b.Id), "upload.nupkg"));
+                if (string.IsNullOrEmpty(nid) || !PackageIdRule.IsMatch(nid)) throw new UserError("Nama paket '" + nid + "' tidak valid");
+                b.PackageId = nid;
+                b.Version = nver;
+            }
+            else
+            {
+                var src = Path.Combine(Dir(b.Id), "src");
+                b.PackageId = Extract(Path.Combine(Dir(b.Id), "upload.zip"), src, b.Id);
+                pkgDir = Path.Combine(src, b.PackageId);
+            }
+            if (b.PackageId.StartsWith(Sets.Prefix, StringComparison.OrdinalIgnoreCase)) throw new UserError("Nama " + Sets.Prefix + "* dipakai untuk set robot");
 
             var versions = await _feed.Versions(b.PackageId);
             if (versions == null)
@@ -318,8 +436,17 @@ public class Builds
             Append(b.Id, "Paket " + b.PackageId + " versi " + b.Version + (b.PreviousVersion == null ? " (paket baru)" : " (sebelumnya " + b.PreviousVersion + ")"));
 
             var outDir = Path.Combine(Dir(b.Id), "out");
-            var code = await Exec("bash", new[] { Path.Combine(_c.SdkDir, "build.sh"), pkgDir, b.Version, outDir }, b.Id);
-            if (code != 0 || !File.Exists(NupkgPath(b))) throw new UserError("Build gagal. Salin log di bawah ke AI untuk diperbaiki, lalu upload zip baru.");
+            if (b.Source == "nupkg")
+            {
+                Directory.CreateDirectory(outDir);
+                File.Copy(Path.Combine(Dir(b.Id), "upload.nupkg"), NupkgPath(b), true);
+                Append(b.Id, "Paket jadi, tidak perlu build");
+            }
+            else
+            {
+                var code = await Exec("bash", new[] { Path.Combine(_c.SdkDir, "build.sh"), pkgDir, b.Version, outDir }, b.Id);
+                if (code != 0 || !File.Exists(NupkgPath(b))) throw new UserError("Build gagal. Salin log di bawah ke AI untuk diperbaiki, lalu upload zip baru.");
+            }
 
             var dllDir = Path.Combine(Dir(b.Id), "dll");
             Directory.CreateDirectory(dllDir);
@@ -362,7 +489,7 @@ public class Builds
             else
             {
                 b.Status = "ready";
-                b.Message = "Build berhasil. Unduh DLL untuk dites di OpenRPA, lalu Publish.";
+                b.Message = (b.Source == "nupkg" ? "Paket valid." : "Build berhasil.") + " Unduh DLL untuk dites di OpenRPA, lalu Publish.";
             }
             Append(b.Id, b.Message);
         }
@@ -461,7 +588,7 @@ button,.btn{{background:var(--teal);color:#fff;border:0;border-radius:6px;paddin
 pre{{background:#0F1E36;color:#E6EEF5;padding:12px;border-radius:6px;overflow:auto;max-height:420px;font-size:12.5px;white-space:pre-wrap}}
 .muted{{color:var(--muted)}}.row{{display:flex;gap:12px;flex-wrap:wrap;align-items:end}}.row>*{{flex:1;min-width:180px}}
 ul{{margin:6px 0;padding-left:20px}}.warn{{border-left:4px solid #C0392B}}.ok{{border-left:4px solid var(--teal)}}
-</style></head><body><header><a href=""/"">RPA Package Portal</a>
+</style></head><body><header><span><a href=""/"">RPA Package Portal</a> &nbsp; <a href=""/"" style=""font-size:14px;font-weight:400"">Paket</a> &nbsp; <a href=""/sets"" style=""font-size:14px;font-weight:400"">Set robot</a></span>
 <form method=""post"" action=""/logout"" style=""margin:0""><button class=""btn secondary"" style=""padding:4px 12px"">Keluar</button></form></header><main>{body}</main></body></html>";
 
     public static string LoginForm(bool failed) => $@"<div class=""card"" style=""max-width:380px;margin:40px auto""><h1>Masuk</h1>
@@ -479,7 +606,12 @@ ul{{margin:6px 0;padding-left:20px}}.warn{{border-left:4px solid #C0392B}}.ok{{b
 <div><input type=""file"" name=""zip"" accept="".zip"" required></div>
 <div><input type=""text"" name=""version"" placeholder=""Versi (kosong = otomatis)""></div>
 <div style=""flex:2""><input type=""text"" name=""notes"" placeholder=""Catatan, mis. tambah opsi Retry""></div>
-<div style=""flex:0""><button>Upload &amp; build</button></div></div></form></div>");
+<div style=""flex:0""><button>Upload &amp; build</button></div></div></form>
+<details style=""margin-top:12px""><summary class=""muted"">Import paket jadi (.nupkg), mis. OpenRPA.UIKit dari release</summary>
+<form method=""post"" action=""/import"" enctype=""multipart/form-data"" style=""margin-top:8px""><div class=""row"">
+<div><input type=""file"" name=""nupkg"" accept="".nupkg"" required></div>
+<div style=""flex:2""><input type=""text"" name=""notes"" placeholder=""Catatan""></div>
+<div style=""flex:0""><button>Import</button></div></div></form></details></div>");
 
         sb.Append(@"<div class=""card""><h2>Paket di server</h2>");
         if (feedError != null) sb.Append($@"<p style=""color:#C0392B"">{E(feedError)}</p>");
@@ -487,7 +619,7 @@ ul{{margin:6px 0;padding-left:20px}}.warn{{border-left:4px solid #C0392B}}.ok{{b
         else
         {
             sb.Append("<table><tr><th>Paket</th><th>Versi terbaru</th><th>Semua versi</th></tr>");
-            foreach (var p in packages)
+            foreach (var p in packages.Where(p => !p.Id.StartsWith(Sets.Prefix, StringComparison.OrdinalIgnoreCase)))
                 sb.Append($"<tr><td><b>{E(p.Id)}</b><br><span class=\"muted\">{E(p.Description)}</span></td><td>{E(p.Version)}</td><td class=\"muted\">{E(string.Join(", ", Enumerable.Reverse(p.Versions)))}</td></tr>");
             sb.Append("</table>");
         }
@@ -503,6 +635,36 @@ ul{{margin:6px 0;padding-left:20px}}.warn{{border-left:4px solid #C0392B}}.ok{{b
             sb.Append("</table>");
         }
         sb.Append("</div>");
+        return sb.ToString();
+    }
+
+    public static string SetsPage(Dictionary<string, List<SetVersion>> data, string feedError)
+    {
+        var sb = new StringBuilder();
+        sb.Append(@"<div class=""card""><h1>Set robot</h1><p class=""muted"">Robot dan PC mengikuti satu set: <b>pilot</b> (beberapa PC uji) atau <b>stable</b> (semua). Paket dari halaman build masuk ke pilot; setelah aman, promote ke stable. Setiap perubahan membuat versi set baru, jadi bisa di-rollback.</p>");
+        if (feedError != null) sb.Append($@"<p style=""color:#C0392B"">{E(feedError)}</p>");
+        sb.Append(@"<form method=""post"" action=""/sets/promote"" onsubmit=""return confirm('Semua robot stable akan memakai isi pilot sekarang. Lanjut?')""><button>Promote pilot → stable</button></form></div>");
+        foreach (var kv in data)
+        {
+            var current = kv.Value.FirstOrDefault();
+            sb.Append($@"<div class=""card""><h2>{E(kv.Key)} <span class=""muted"" style=""font-weight:400"">{E(Sets.IdOf(kv.Key))} {E(current?.Version ?? "(belum ada)")}</span></h2>");
+            if (current == null) { sb.Append(@"<p class=""muted"">Belum ada.</p></div>"); continue; }
+            sb.Append("<table><tr><th>Paket</th><th>Versi</th><th></th></tr>");
+            foreach (var p in current.Packages)
+            {
+                var remove = kv.Key == "pilot"
+                    ? $@"<form method=""post"" action=""/sets/pilot/remove"" style=""margin:0""><input type=""hidden"" name=""id"" value=""{E(p.Id)}""><button class=""btn secondary"" style=""padding:3px 10px"">Keluarkan</button></form>" : "";
+                sb.Append($"<tr><td><b>{E(p.Id)}</b></td><td>{E(p.Version)}</td><td>{remove}</td></tr>");
+            }
+            sb.Append("</table><h2 style=\"margin-top:16px\">Riwayat</h2><table><tr><th>Versi set</th><th>Catatan</th><th>Oleh</th><th>Isi</th><th></th></tr>");
+            foreach (var v in kv.Value)
+            {
+                var rollback = v == current ? "<span class=\"muted\">aktif</span>"
+                    : $@"<form method=""post"" action=""/sets/{E(kv.Key)}/rollback"" style=""margin:0"" onsubmit=""return confirm('Kembalikan {E(kv.Key)} ke isi versi {E(v.Version)}?')""><input type=""hidden"" name=""version"" value=""{E(v.Version)}""><button class=""btn secondary"" style=""padding:3px 10px"">Rollback ke sini</button></form>";
+                sb.Append($"<tr><td>{E(v.Version)}</td><td>{E(v.Note)}</td><td>{E(v.By)}</td><td class=\"muted\">{E(string.Join(", ", v.Packages.Select(p => p.Id + " " + p.Version)))}</td><td>{rollback}</td></tr>");
+            }
+            sb.Append("</table></div>");
+        }
         return sb.ToString();
     }
 
@@ -526,6 +688,8 @@ ul{{margin:6px 0;padding-left:20px}}.warn{{border-left:4px solid #C0392B}}.ok{{b
 <p class=""muted"">Tes: tutup OpenRPA, salin DLL ke <code>Documents\OpenRPA\extensions</code>, buka OpenRPA lagi.</p>");
         if (b.Status == "ready")
             sb.Append($@"<form method=""post"" action=""/builds/{E(b.Id)}/publish""><button>Publish ke server paket</button></form>");
+        if (b.Status == "published")
+            sb.Append($@"<form method=""post"" action=""/builds/{E(b.Id)}/pilot""><button>Masukkan ke set pilot</button> <span class=""muted"">Robot pilot memasangnya di cek update berikutnya. Setelah aman: Set robot → Promote ke stable.</span></form>");
         sb.Append("</div>");
 
         if (b.Activities.Count > 0)

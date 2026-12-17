@@ -29,9 +29,11 @@ $work = Join-Path $env:TEMP ("platform-msi-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $work | Out-Null
 
 # 1. Install with a custom server, the way IT would deploy it.
-Run-Msiexec "/i `"$Msi`" SERVERURL=wss://rpa.example.local/ UPDATESOURCE=\\fileserver\rpa\plugins" (Join-Path $work "install.log")
+Run-Msiexec "/i `"$Msi`" SERVERURL=wss://rpa.example.local/ UPDATESOURCE=\\fileserver\rpa\plugins PACKAGEFEED=http://rpa.example.local:5000 CHANNEL=pilot" (Join-Path $work "install.log")
 Check (Test-Path (Join-Path $folder "OpenRPA-Launcher.ps1")) "launcher installed in $folder"
 Check (Test-Path (Join-Path $folder "Register-UpdateTask.ps1")) "task script installed"
+Check (Test-Path (Join-Path $folder "RpaPackages.psm1")) "package module installed"
+Check (Test-Path (Join-Path $menu "OpenRPA Package Manager.lnk")) "Start Menu shortcut 'OpenRPA Package Manager'"
 foreach ($name in @("OpenRPA Robot", "OpenRPA Designer")) {
     $lnk = Join-Path $desktop "$name.lnk"
     Check (Test-Path $lnk) "Desktop shortcut '$name'"
@@ -45,6 +47,7 @@ foreach ($name in @("OpenRPA Robot", "OpenRPA Designer")) {
 $reg = Get-ItemProperty "HKCU:\Software\OpenRPA-Platform"
 Check ($reg.ServerUrl -eq "wss://rpa.example.local/") "SERVERURL stored in the registry"
 Check ($reg.UpdateSource -eq "\\fileserver\rpa\plugins") "UPDATESOURCE stored in the registry"
+Check ($reg.PackageFeed -eq "http://rpa.example.local:5000" -and $reg.Channel -eq "pilot") "PACKAGEFEED and CHANNEL stored in the registry"
 $t = Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
 Check ($null -ne $t) "scheduled task '$task' registered"
 if ($t) {

@@ -41,6 +41,10 @@
     <Property Id="UPDATESOURCE" Value="github" />
     <Property Id="REPO" Value="adeehilman/openrpa" />
     <Property Id="OPENRPAPATH" Value=" " />
+    <!-- Company package server (BaGetter), e.g. http://rpa-server:5000. Empty = UIKit updates from UPDATESOURCE only. -->
+    <Property Id="PACKAGEFEED" Value=" " />
+    <!-- Robot set this PC follows: stable (default) or pilot. -->
+    <Property Id="CHANNEL" Value="stable" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="LocalProgramsDir" Name="Programs">
@@ -62,6 +66,8 @@
       <File Id="LauncherPs1" Source="$(var.RepoRoot)\tools\launcher\OpenRPA-Launcher.ps1" />
       <File Id="RegisterTaskPs1" Source="$(var.RepoRoot)\tools\platform-msi\Register-UpdateTask.ps1" />
       <File Id="AboutPs1" Source="$(var.RepoRoot)\tools\platform-msi\About.ps1" />
+      <File Id="PackageManagerPs1" Source="$(var.RepoRoot)\tools\platform-msi\PackageManager.ps1" />
+      <File Id="RpaPackagesPsm1" Source="$(var.RepoRoot)\tools\launcher\RpaPackages.psm1" />
       <File Id="LauncherReadme" Name="README.md" Source="$(var.RepoRoot)\tools\platform-msi\README.md" />
       <RegistryValue Root="HKCU" Key="Software\OpenRPA-Platform" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
       <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
@@ -74,6 +80,8 @@
         <RegistryValue Name="UpdateSource" Type="string" Value="[UPDATESOURCE]" />
         <RegistryValue Name="Repo" Type="string" Value="[REPO]" />
         <RegistryValue Name="OpenRPAPath" Type="string" Value="[OPENRPAPATH]" />
+        <RegistryValue Name="PackageFeed" Type="string" Value="[PACKAGEFEED]" />
+        <RegistryValue Name="Channel" Type="string" Value="[CHANNEL]" />
         <RegistryValue Name="Version" Type="string" Value="$(var.Version)" />
       </RegistryKey>
     </Component>
@@ -108,6 +116,11 @@
                 Description="Installed versions, server, mode and last update check"
                 Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
                 Arguments="-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]About.ps1&quot;"
+                WorkingDirectory="INSTALLFOLDER" Icon="OpenRPAIcon" Show="minimized" />
+      <Shortcut Id="PackageManagerMenu" Directory="MenuFolder" Name="OpenRPA Package Manager"
+                Description="Install, update and roll back activity packages from the company package server"
+                Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
+                Arguments="-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLFOLDER]PackageManager.ps1&quot;"
                 WorkingDirectory="INSTALLFOLDER" Icon="OpenRPAIcon" Show="minimized" />
       <RemoveFolder Id="RemoveMenuFolder" Directory="MenuFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\OpenRPA-Platform" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />

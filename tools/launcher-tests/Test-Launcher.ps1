@@ -117,6 +117,28 @@ $before = Get-Content $settings_file -Raw
 Run-Launcher @("-ConfigFile", $cfg, "-UpdateOnly", "-Mode", "agent", "-ServerUrl", "wss://other.example.local/", "-NoUpdate")
 Check ((Get-Content $settings_file -Raw) -eq $before) "-UpdateOnly does not change settings.json"
 
+# 8. Package-server pieces parse and work under Windows PowerShell 5.1.
+foreach ($f in @("..\launcher\RpaPackages.psm1", "..\platform-msi\PackageManager.ps1", "..\platform-msi\About.ps1", "..\platform-msi\Register-UpdateTask.ps1")) {
+    $path = Join-Path $PSScriptRoot $f | Resolve-Path
+    $tokens = $null; $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+    Check ($errors.Count -eq 0) "$(Split-Path $path -Leaf) parses in PowerShell $($PSVersionTable.PSVersion) ($($errors.Count) errors)"
+}
+Import-Module (Join-Path $PSScriptRoot "..\launcher\RpaPackages.psm1" | Resolve-Path) -Force
+Check ((Get-RpaSetId "pilot") -eq "RPA.Set.Pilot") "set id for pilot"
+$sf = Join-Path $work "packages.json"
+$st = Read-RpaState $sf
+$st.packages["Company.Activities.Http"] = [pscustomobject]@{ version = "1.0.1"; files = @("Company.Activities.Http.dll"); pinned = $true; installed_at = "x" }
+$o = [ordered]@{ packages = $st.packages; set = $null; updated = "x" }
+[IO.File]::WriteAllText($sf, ($o | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+$back = Read-RpaState $sf
+Check ((@($back.packages["Company.Activities.Http"].files)).Count -eq 1 -and $back.packages["Company.Activities.Http"].pinned) "package state round-trips (one-file array, pinned)"
+Set-RpaPin -Id "Company.Activities.Http" -Pinned $false -StateFile $sf
+Check (-not (Read-RpaState $sf).packages["Company.Activities.Http"].pinned) "Set-RpaPin writes the state"
+# The launcher with a package server it cannot reach still starts (update skipped, not crashed).
+Run-Launcher @("-ConfigFile", $cfg, "-PackageFeed", "http://127.0.0.1:9", "-Channel", "pilot", "-NoShortcut", "-NoStart")
+Check ((Get-Content (Join-Path $home_dir "launcher.log") -Raw) -match "Package update skipped") "unreachable package server: update skipped, launcher continues"
+
 Write-Host ""
 Get-Content (Join-Path $home_dir "launcher.log") | Select-Object -Last 40
 if ($failures -gt 0) { Write-Host "$failures check(s) failed" -ForegroundColor Red; exit 1 }

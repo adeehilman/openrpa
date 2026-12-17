@@ -37,7 +37,21 @@ docker compose up -d --build
 
 `smoke-test.sh <folder SDK>` menjalankan BaGetter (Docker) + portal lalu menguji: login wajib, build, file asing diabaikan, publish, versi yang menambah properti lolos, versi yang menghapus properti ditahan, zip dua folder ditolak. Dijalankan CI di setiap perubahan.
 
-## Belum ada (tahap berikutnya)
+## Set robot (pilot / stable)
 
-- Set **pilot/stable** untuk robot dan promote/rollback (lihat `docs/package-platform/PLAN.md` tahap 6).
-- Package Manager di PC (tahap 5).
+Halaman **Set robot**. Setiap PC mengikuti satu set (`CHANNEL` saat install OpenRPA Platform):
+
+1. Build siap → **Publish** → **Masukkan ke set pilot**. PC pilot memasangnya di cek update berikutnya (saat OpenRPA dibuka, saat logon, tiap 4 jam).
+2. Sudah aman di pilot → **Promote pilot → stable**. Semua PC stable ikut.
+3. Ada masalah → **Rollback ke sini** pada riwayat set. PC ikut kembali ke versi itu (turun versi juga).
+
+Set disimpan sebagai paket `RPA.Set.Pilot` / `RPA.Set.Stable` di server paket, jadi riwayatnya ikut ter-backup. Setiap perubahan dicatat di `audit.log` (volume portal).
+
+## UIKit dan paket jadi lainnya
+
+**Import paket jadi (.nupkg)** di halaman utama: unggah `OpenRPA.UIKit.<versi>.nupkg` dari GitHub Release (atau build internal), Publish, lalu masukkan ke pilot. Pemeriksaan versi dan kompatibilitasnya sama dengan build biasa.
+
+## Di PC
+
+- Launcher dan task update memasang isi set (lihat `tools/platform-msi/README.md`, properti `PACKAGEFEED`, `CHANNEL`).
+- **OpenRPA Package Manager** (Start Menu): developer memilih versi tertentu (di-*pin*, tidak disentuh update otomatis), kembali ke set (**Follow set**), uninstall, atau pasang `.nupkg`/`.dll` dari file untuk tes.
