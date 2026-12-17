@@ -285,6 +285,9 @@ function Save-LastCheck([string]$result) {
 function Update-FromPackageServer {
     Import-Module (Join-Path $script_dir "RpaPackages.psm1") -Force
     Say "Package server   : $PackageFeed (set $Channel)"
+    # OpenRPA's own project Package Manager reads NuGet.Config: add our server there too.
+    try { if (Set-RpaNuGetSource -Feed $PackageFeed) { Say "NuGet.Config     : added $PackageFeed for OpenRPA's project Package Manager" "Green" } }
+    catch { Say "NuGet.Config not changed: $($_.Exception.Message)" "Yellow" }
     if ($CheckOnly) {
         $set = Get-RpaSet $PackageFeed $Channel
         if ($set) { Say ("Set {0} {1}: {2} (CheckOnly)" -f $set.Id, $set.Version, (($set.Packages | ForEach-Object { "$($_.Id) $($_.Version)" }) -join ", ")) "Yellow" }

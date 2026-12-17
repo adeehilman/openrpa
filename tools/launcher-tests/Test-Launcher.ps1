@@ -138,6 +138,11 @@ Check (-not (Read-RpaState $sf).packages["Company.Activities.Http"].pinned) "Set
 # The launcher with a package server it cannot reach still starts (update skipped, not crashed).
 Run-Launcher @("-ConfigFile", $cfg, "-PackageFeed", "http://127.0.0.1:9", "-Channel", "pilot", "-NoShortcut", "-NoStart")
 Check ((Get-Content (Join-Path $home_dir "launcher.log") -Raw) -match "Package update skipped") "unreachable package server: update skipped, launcher continues"
+$ncfg = Join-Path $env:APPDATA "NuGet\NuGet.Config"
+Check ((Test-Path $ncfg) -and ((Get-Content $ncfg -Raw) -match 'key="RPA Packages" value="http://127.0.0.1:9/v3/index.json"')) "RPA Packages source added to NuGet.Config"
+$before = (Get-Content $ncfg -Raw)
+Check (-not (Set-RpaNuGetSource -Feed "http://127.0.0.1:9")) "NuGet.Config unchanged on a second run"
+Check (([regex]::Matches((Get-Content $ncfg -Raw), 'RPA Packages')).Count -eq 1 -and ((Get-Content $ncfg -Raw) -match 'nuget.org|packageSources')) "existing NuGet sources kept, no duplicate"
 
 Write-Host ""
 Get-Content (Join-Path $home_dir "launcher.log") | Select-Object -Last 40

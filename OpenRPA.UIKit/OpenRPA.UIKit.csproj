@@ -23,6 +23,7 @@
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="System.Activities" />
+    <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Activities.Presentation" />
@@ -38,6 +39,7 @@
     <None Remove="Designers\KeyboardShortcutDesigner.xaml" />
     <None Remove="Designers\UseApplicationDesigner.xaml" />
     <None Remove="Designers\CheckAppStateDesigner.xaml" />
+    <None Remove="Designers\ExtractTableDesigner.xaml" />
     <None Remove="Designers\SapLogonDesigner.xaml" />
     <None Remove="Designers\SapLoginDesigner.xaml" />
     <None Remove="Designers\SapCallTransactionDesigner.xaml" />
@@ -62,6 +64,9 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Designers\CheckAppStateDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\ExtractTableDesigner.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Designers\SapLogonDesigner.xaml">

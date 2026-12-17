@@ -11,9 +11,11 @@ Plugin OpenRPA yang meniru cara kerja **modern UI automation** di UiPath, supaya
 | **Type Into** | Type Into | Mengetik ke field. Mendukung `[k(enter)]`, `[k(tab)]`, `[d(ctrl)]a[u(ctrl)]`, Secure text, Empty field |
 | **Get Text** | Get Text | Membaca teks/nilai target ke variabel |
 | **Check App State** | Check App State | Menunggu target, lalu menjalankan cabang *Target appears* atau *Target does not appear* |
+| **Extract Table Data** | Extract Table Data | Indicate tabel/grid/list di aplikasi desktop → DataTable. Tombol **Preview data** menampilkan 50 baris pertama. (Web: OpenRPA.NM Get Table) |
 | **Keyboard Shortcuts** | Keyboard Shortcuts | Mengirim `Ctrl+S`, `Alt+F4`, `F5`, atau notasi UiPath `[d(ctrl)][k(s)][u(ctrl)]`. Ada tombol **Record** |
 | **SAP Logon** | SAP Logon | Scope: membuka SAP Logon dari path-nya, membuka koneksi berdasarkan nama, lalu activity di **Do** bekerja di jendela SAP itu |
 | **SAP Login** | SAP Login | Mengisi client, user, password (SecureString dari Get Credentials), bahasa; menangani popup multiple logon; gagal dengan pesan SAP bila login ditolak |
+| **SAP Get Table** | Get Table / Extract (SAP) | Grid ALV (GridView) atau table control SAP → DataTable, scroll otomatis supaya semua baris terbaca. Isi `Table id` dari SAP Script Recording |
 | **SAP Call Transaction** | Call Transaction | Menjalankan T-code (seperti `/nVA01`), gagal bila SAP memberi pesan error |
 | **Set Text (Target)** | Set Text | Activity lama, tetap ada untuk workflow yang sudah memakainya |
 | **Message Box**, **UIKit Version** | Message Box | Utilitas |

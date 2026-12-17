@@ -219,5 +219,41 @@ function Sync-RpaSet {
     return [pscustomobject]@{ Changed = $done; Pending = $false; Set = $set }
 }
 
-Export-ModuleMember -Function Get-RpaSetId, Get-RpaFeedPackages, Get-RpaVersions, Get-RpaSet, Read-RpaNuspec, Read-RpaState,
+function Set-RpaNuGetSource {
+    <#
+      Adds (or updates) the company package server in the user's NuGet.Config, so OpenRPA's own
+      project Package Manager ("Open project" > project > Open package manager) lists our packages.
+      Default file: %APPDATA%\NuGet\NuGet.Config. Returns $true when the file changed.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Feed,
+        [string]$Name = "RPA Packages",
+        [string]$ConfigFile = ""
+    )
+    if (-not $ConfigFile) { $ConfigFile = Join-Path $env:APPDATA "NuGet\NuGet.Config" }
+    $url = $Feed.TrimEnd("/") + "/v3/index.json"
+    if (Test-Path $ConfigFile) { [xml]$xml = Get-Content $ConfigFile -Raw }
+    else { [xml]$xml = '<?xml version="1.0" encoding="utf-8"?><configuration><packageSources /></configuration>' }
+    if (-not $xml.configuration) { throw "$ConfigFile has no <configuration>" }
+    $sources = $xml.configuration.SelectSingleNode("packageSources")
+    if (-not $sources) { $sources = $xml.CreateElement("packageSources"); [void]$xml.configuration.AppendChild($sources) }
+    $existing = $sources.SelectSingleNode("add[@key='$Name']")
+    if ($existing -and $existing.GetAttribute("value") -eq $url) { return $false }
+    if (-not $existing) {
+        $existing = $xml.CreateElement("add")
+        $existing.SetAttribute("key", $Name)
+        [void]$sources.AppendChild($existing)
+    }
+    $existing.SetAttribute("value", $url)
+    $existing.SetAttribute("protocolVersion", "3")
+    New-Item -ItemType Directory -Force (Split-Path $ConfigFile) | Out-Null
+    $settings = New-Object System.Xml.XmlWriterSettings
+    $settings.Indent = $true
+    $settings.Encoding = New-Object Text.UTF8Encoding($false)
+    $writer = [System.Xml.XmlWriter]::Create($ConfigFile, $settings)
+    try { $xml.Save($writer) } finally { $writer.Dispose() }
+    return $true
+}
+
+Export-ModuleMember -Function Set-RpaNuGetSource, Get-RpaSetId, Get-RpaFeedPackages, Get-RpaVersions, Get-RpaSet, Read-RpaNuspec, Read-RpaState,
     Install-RpaPackage, Uninstall-RpaPackage, Set-RpaPin, Sync-RpaSet, Test-RpaOpenRPARunning

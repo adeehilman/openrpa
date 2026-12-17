@@ -34,7 +34,7 @@ msiexec /i OpenRPA-Platform.msi SERVERURL=wss://rpa.perusahaan.local/ UPDATESOUR
 | `UPDATESOURCE` | `github` | `github`, atau folder/share berisi `latest.json` + `OpenRPA.UIKit.zip` |
 | `REPO` | `adeehilman/openrpa` | Repo GitHub untuk `UPDATESOURCE=github` |
 | `OPENRPAPATH` | (cari otomatis) | Path `OpenRPA.exe` bila tidak ditemukan otomatis |
-| `PACKAGEFEED` | (kosong) | Server paket perusahaan, mis. `http://rpa-server:5000`. Bila diisi, PC memasang **set robot** (UIKit + paket tim) dari server itu, bukan UIKit dari `UPDATESOURCE` |
+| `PACKAGEFEED` | (kosong) | Server paket perusahaan, mis. `http://rpa-server:5000`. Bila diisi, PC memasang **set robot** (UIKit + paket tim) dari server itu, bukan UIKit dari `UPDATESOURCE`, dan server itu ditambahkan ke `%APPDATA%\NuGet\NuGet.Config` sehingga Package Manager bawaan OpenRPA (Open project → proyek → Open package manager) bisa memasang paket tim sebagai dependencies proyek |
 | `CHANNEL` | `stable` | Set yang diikuti PC ini: `stable` (semua) atau `pilot` (PC uji) |
 
 Saat upgrade ke versi MSI yang lebih baru, sertakan lagi properti yang sama. Kalau tidak, nilai default yang dipakai.
