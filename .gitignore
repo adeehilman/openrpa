@@ -267,3 +267,6 @@ __pycache__/
 .scannerwork
 sonar-scanner.properties
 sonar-project.properties
+
+# graphify output (rebuild locally: graphify extract . --code-only && graphify cluster-only .)
+graphify-out/
