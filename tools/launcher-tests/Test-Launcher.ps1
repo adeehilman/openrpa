@@ -136,13 +136,18 @@ Check ((@($back.packages["Company.Activities.Http"].files)).Count -eq 1 -and $ba
 Set-RpaPin -Id "Company.Activities.Http" -Pinned $false -StateFile $sf
 Check (-not (Read-RpaState $sf).packages["Company.Activities.Http"].pinned) "Set-RpaPin writes the state"
 # The launcher with a package server it cannot reach still starts (update skipped, not crashed).
+# It also adds the server to the user's NuGet.Config: back that file up and restore it at the end,
+# so later CI steps (dotnet tool install) do not see the fake source.
+$ncfg = Join-Path $env:APPDATA "NuGet\NuGet.Config"
+$ncfgBackup = if (Test-Path $ncfg) { Get-Content $ncfg -Raw } else { $null }
 Run-Launcher @("-ConfigFile", $cfg, "-PackageFeed", "http://127.0.0.1:9", "-Channel", "pilot", "-NoShortcut", "-NoStart")
 Check ((Get-Content (Join-Path $home_dir "launcher.log") -Raw) -match "Package update skipped") "unreachable package server: update skipped, launcher continues"
-$ncfg = Join-Path $env:APPDATA "NuGet\NuGet.Config"
 Check ((Test-Path $ncfg) -and ((Get-Content $ncfg -Raw) -match 'key="RPA Packages" value="http://127.0.0.1:9/v3/index.json"')) "RPA Packages source added to NuGet.Config"
 $before = (Get-Content $ncfg -Raw)
 Check (-not (Set-RpaNuGetSource -Feed "http://127.0.0.1:9")) "NuGet.Config unchanged on a second run"
 Check (([regex]::Matches((Get-Content $ncfg -Raw), 'RPA Packages')).Count -eq 1 -and ((Get-Content $ncfg -Raw) -match 'nuget.org|packageSources')) "existing NuGet sources kept, no duplicate"
+Check ((Get-Content $ncfg -Raw) -match 'allowInsecureConnections="true"') "plain-HTTP package server marked allowInsecureConnections"
+if ($null -ne $ncfgBackup) { [IO.File]::WriteAllText($ncfg, $ncfgBackup) } else { Remove-Item $ncfg -Force -ErrorAction SilentlyContinue }
 
 Write-Host ""
 Get-Content (Join-Path $home_dir "launcher.log") | Select-Object -Last 40

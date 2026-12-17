@@ -246,6 +246,8 @@ function Set-RpaNuGetSource {
     }
     $existing.SetAttribute("value", $url)
     $existing.SetAttribute("protocolVersion", "3")
+    # Newer NuGet refuses plain-HTTP sources unless this is set (an internal server without TLS).
+    if ($url -like "http://*") { $existing.SetAttribute("allowInsecureConnections", "true") } else { $existing.RemoveAttribute("allowInsecureConnections") }
     New-Item -ItemType Directory -Force (Split-Path $ConfigFile) | Out-Null
     $settings = New-Object System.Xml.XmlWriterSettings
     $settings.Indent = $true
