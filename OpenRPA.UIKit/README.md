@@ -17,6 +17,12 @@ Plugin OpenRPA yang meniru cara kerja **modern UI automation** di UiPath, supaya
 | **SAP Login** | SAP Login | Mengisi client, user, password (SecureString dari Get Credentials), bahasa; menangani popup multiple logon; gagal dengan pesan SAP bila login ditolak |
 | **SAP Get Table** | Get Table / Extract (SAP) | Grid ALV (GridView) atau table control SAP → DataTable, scroll otomatis supaya semua baris terbaca. Isi `Table id` dari SAP Script Recording |
 | **SAP Call Transaction** | Call Transaction | Menjalankan T-code (seperti `/nVA01`), gagal bila SAP memberi pesan error |
+| **Get Outlook Mail Messages** | Get Outlook Mail Messages | Email dari folder Outlook desktop: hanya belum dibaca, subjek/pengirim mengandung, sejak tanggal, hanya yang berlampiran, maksimal N, tandai dibaca. Output `List(Of OutlookMail)` untuk For Each |
+| **Save Email Attachments** | Save Attachments | Simpan lampiran ke folder, filter `*.xlsx;*.xls`, lewati gambar di badan email. Output daftar path |
+| **Move Outlook Mail Message** | Move Mail Message | Pindahkan email ke folder lain, mis. `Inbox\Processed` |
+| **Mark Email As Read** | Mark As Read | Tandai dibaca / belum dibaca |
+| **Send Outlook Mail Message** | Send Outlook Mail Message | Kirim email (To/Cc/Bcc, HTML, lampiran, akun pengirim) atau simpan sebagai draft |
+| **Reply To Outlook Mail Message** | Reply To | Balas / balas semua, dengan lampiran |
 | **Set Text (Target)** | Set Text | Activity lama, tetap ada untuk workflow yang sudah memakainya |
 | **Message Box**, **UIKit Version** | Message Box | Utilitas |
 
@@ -37,6 +43,19 @@ Use Application/Browser   [Indicate application → klik jendela SAP Logon/Chrom
 1. Tarik **Use Application/Browser** ke designer, klik **Indicate application**. OpenRPA bersembunyi; arahkan mouse ke aplikasi (jendelanya diberi kotak biru), lalu klik. Selector jendela, screenshot, dan path program terisi otomatis. **Esc** membatalkan.
 2. Tarik activity lain ke dalam kotak **Do**, lalu klik **Indicate target on screen** di masing-masing (kotak hijau, klik elemennya).
 3. **Selector...** membuka jendela selector OpenRPA (padanan UI Explorer) untuk mengedit selector. **Highlight** mencari target sekarang dan memberinya garis merah.
+
+## Outlook (mirip UiPath)
+
+```
+Get Outlook Mail Messages  Folder "Inbox", Subject contains "Invoice", Only unread, With attachments only → mails
+For Each mail In mails
+ ├─ Save Email Attachments  mail, "C:\RPA\Input", "*.xlsx"  → files
+ ├─ (baca Excel, For Each baris, ...)
+ ├─ Move Outlook Mail Message  mail, "Inbox\Processed"
+ └─ Reply To Outlook Mail Message  mail, "Sudah diproses"
+```
+
+Memakai Outlook **desktop (classic)** lewat COM, tanpa DLL Office tambahan. New Outlook dan Outlook web tidak punya antarmuka otomasi. Nama folder standar (Inbox, Sent Items, Drafts) berlaku di Outlook bahasa apa pun. `OutlookMail` menyimpan EntryId, jadi email tetap bisa dipindah/dibalas di activity berikutnya.
 
 ## SAP (mirip UiPath)
 
