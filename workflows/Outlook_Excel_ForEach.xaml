@@ -1,0 +1,128 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="Outlook_Excel_ForEach"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:oa="clr-namespace:OpenRPA.Activities;assembly=OpenRPA"
+ xmlns:ou="clr-namespace:OpenRPA.Utilities;assembly=OpenRPA.Utilities"
+ xmlns:uo="clr-namespace:OpenRPA.UIKit.Outlook;assembly=OpenRPA.UIKit"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:sd="clr-namespace:System.Data;assembly=System.Data"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Use case: emails with Excel attachments → save the attachments → read each Excel file →
+    For Each row (your processing goes here, e.g. SAP entry) → move the email → reply (draft).
+    Activities: OpenRPA.UIKit (Outlook), OpenRPA.Utilities (Read Excel), OpenRPA (For Each Data Row).
+    Arguments (lower case; OpenRPA lower-cases command-line argument names), example values:
+      mailfolder       Inbox                     (or Inbox\Invoices)
+      subjectcontains  Invoice                   (empty = any subject)
+      outputfolder     C:\RPA\Input
+      processedfolder  Inbox\Processed           (empty = do not move; the folder must exist)
+    The reply is saved as a draft so nothing is sent while testing; untick "Save as draft" to send.
+  -->
+  <x:Members>
+    <x:Property Name="mailfolder" Type="InArgument(x:String)" />
+    <x:Property Name="subjectcontains" Type="InArgument(x:String)" />
+    <x:Property Name="outputfolder" Type="InArgument(x:String)" />
+    <x:Property Name="processedfolder" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.UIKit.Outlook</x:String>
+      <x:String>OpenRPA.Utilities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Xml</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.UIKit</AssemblyReference>
+      <AssemblyReference>OpenRPA.Utilities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Outlook → Excel → For Each">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="scg:List(uo:OutlookMail)" Name="mails" />
+      <Variable x:TypeArguments="x:Int32" Name="totalRows" Default="0" />
+    </Sequence.Variables>
+    <uo:GetOutlookMailMessages DisplayName="Get emails with attachments" Folder="[mailfolder]" SubjectContains="[subjectcontains]"
+      OnlyUnread="True" WithAttachmentsOnly="True" Top="[50]" Result="[mails]" />
+    <WriteLine Text="[&quot;Emails to process: &quot; &amp; mails.Count.ToString()]" />
+    <ForEach x:TypeArguments="uo:OutlookMail" DisplayName="For each email" Values="[mails]">
+      <ActivityAction x:TypeArguments="uo:OutlookMail">
+        <ActivityAction.Argument>
+          <DelegateInArgument x:TypeArguments="uo:OutlookMail" Name="mail" />
+        </ActivityAction.Argument>
+        <TryCatch DisplayName="Process one email">
+          <TryCatch.Variables>
+            <Variable x:TypeArguments="scg:List(x:String)" Name="files" />
+            <Variable x:TypeArguments="x:Int32" Name="mailRows" Default="0" />
+          </TryCatch.Variables>
+          <TryCatch.Try>
+            <Sequence DisplayName="Email">
+              <WriteLine Text="[&quot;Email: &quot; &amp; mail.ToString()]" />
+              <uo:SaveEmailAttachments DisplayName="Save Excel attachments" Mail="[mail]" FolderPath="[outputfolder]"
+                Filter="*.xlsx;*.xls" SavedFiles="[files]" />
+              <ForEach x:TypeArguments="x:String" DisplayName="For each Excel file" Values="[files]">
+                <ActivityAction x:TypeArguments="x:String">
+                  <ActivityAction.Argument>
+                    <DelegateInArgument x:TypeArguments="x:String" Name="file" />
+                  </ActivityAction.Argument>
+                  <Sequence DisplayName="Excel file">
+                    <Sequence.Variables>
+                      <Variable x:TypeArguments="sd:DataSet" Name="workbook" />
+                    </Sequence.Variables>
+                    <ou:ReadExcel DisplayName="Read Excel" Filename="[file]" UseHeaderRow="True" DataSet="[workbook]" />
+                    <oa:ForEachDataRow DisplayName="For each row" DataTable="[workbook.Tables(0)]">
+                      <ActivityAction x:TypeArguments="sd:DataRowView">
+                        <ActivityAction.Argument>
+                          <DelegateInArgument x:TypeArguments="sd:DataRowView" Name="row" />
+                        </ActivityAction.Argument>
+                        <Sequence DisplayName="Process row (put your steps here, e.g. SAP entry)">
+                          <WriteLine Text="[String.Join(&quot; | &quot;, row.Row.ItemArray.Select(Function(v) v.ToString()))]" />
+                          <Assign x:TypeArguments="x:Int32" To="[mailRows]" Value="[mailRows + 1]" />
+                        </Sequence>
+                      </ActivityAction>
+                    </oa:ForEachDataRow>
+                  </Sequence>
+                </ActivityAction>
+              </ForEach>
+              <Assign x:TypeArguments="x:Int32" To="[totalRows]" Value="[totalRows + mailRows]" />
+              <If DisplayName="Move when a folder is given" Condition="[Not String.IsNullOrWhiteSpace(processedfolder)]">
+                <If.Then>
+                  <uo:MoveOutlookMailMessage DisplayName="Move to processed" Mail="[mail]" Destination="[processedfolder]" />
+                </If.Then>
+              </If>
+              <uo:ReplyToOutlookMailMessage DisplayName="Reply (draft)" Mail="[mail]" SaveAsDraft="True"
+                Body="[&quot;Terima kasih, &quot; &amp; files.Count.ToString() &amp; &quot; file dan &quot; &amp; mailRows.ToString() &amp; &quot; baris sudah diproses.&quot;]" />
+            </Sequence>
+          </TryCatch.Try>
+          <TryCatch.Catches>
+            <Catch x:TypeArguments="s:Exception" xmlns:s="clr-namespace:System;assembly=mscorlib">
+              <ActivityAction x:TypeArguments="s:Exception">
+                <ActivityAction.Argument>
+                  <DelegateInArgument x:TypeArguments="s:Exception" Name="ex" />
+                </ActivityAction.Argument>
+                <WriteLine Text="[&quot;Email failed, continuing with the next one: &quot; &amp; mail.Subject &amp; &quot; - &quot; &amp; ex.Message]" />
+              </ActivityAction>
+            </Catch>
+          </TryCatch.Catches>
+        </TryCatch>
+      </ActivityAction>
+    </ForEach>
+    <WriteLine Text="[&quot;Done. Rows processed: &quot; &amp; totalRows.ToString()]" />
+  </Sequence>
+</Activity>

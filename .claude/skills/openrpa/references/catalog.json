@@ -1578,6 +1578,363 @@
    "source": "OpenRPA.TerminalEmulator/Activities/WaitForText.cs"
   }
  },
+ "OpenRPA.UIKit.Outlook|OpenRPA.UIKit": {
+  "GetOutlookMailMessages": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Account",
+    "DisplayName",
+    "Filter",
+    "Folder",
+    "FromContains",
+    "MarkAsRead",
+    "OnlyUnread",
+    "ReceivedSince",
+    "Result",
+    "SubjectContains",
+    "Top",
+    "WithAttachmentsOnly"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  },
+  "MarkEmailAsRead": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Mail",
+    "Read"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  },
+  "MoveOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Account",
+    "Destination",
+    "DisplayName",
+    "Mail"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  },
+  "ReplyToOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Attachments",
+    "Body",
+    "DisplayName",
+    "Mail",
+    "ReplyAll",
+    "SaveAsDraft"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  },
+  "SaveEmailAttachments": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filter",
+    "FolderPath",
+    "Mail",
+    "Overwrite",
+    "SavedFiles",
+    "SkipInlineImages"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  },
+  "SendOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Account",
+    "Attachments",
+    "Bcc",
+    "Body",
+    "Cc",
+    "DisplayName",
+    "IsHtml",
+    "SaveAsDraft",
+    "Subject",
+    "To"
+   ],
+   "source": "OpenRPA.UIKit/Activities/OutlookActivities.cs"
+  }
+ },
+ "OpenRPA.UIKit.Sap|OpenRPA.UIKit": {
+  "SAPCallTransaction": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "SessionId",
+    "Timeout",
+    "TransactionCode"
+   ],
+   "source": "OpenRPA.UIKit/Activities/SapActivities.cs"
+  },
+  "SAPLogin": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Client",
+    "CloseInfoPopups",
+    "DisplayName",
+    "Language",
+    "MultipleLogon",
+    "Password",
+    "SecurePassword",
+    "SessionId",
+    "Timeout",
+    "User"
+   ],
+   "source": "OpenRPA.UIKit/Activities/SapActivities.cs"
+  },
+  "SAPLogon": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Body",
+    "ConnectionName",
+    "DisplayName",
+    "OutputElement",
+    "ReuseOpenConnection",
+    "SapLogonPath",
+    "SessionId",
+    "Timeout",
+    "WindowState"
+   ],
+   "source": "OpenRPA.UIKit/Activities/SapActivities.cs"
+  }
+ },
+ "OpenRPA.UIKit|OpenRPA.UIKit": {
+  "CheckAppState": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "DisplayName",
+    "Element",
+    "FuzzyThreshold",
+    "Image",
+    "Result",
+    "Selector",
+    "TargetAppears",
+    "TargetDoesNotAppear",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/ScopeActivities.cs"
+  },
+  "Click": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "ClickType",
+    "ContinueOnError",
+    "DelayAfter",
+    "DelayBefore",
+    "DisplayName",
+    "Element",
+    "FuzzyThreshold",
+    "Image",
+    "InputMode",
+    "KeyModifiers",
+    "MouseButton",
+    "OffsetX",
+    "OffsetY",
+    "Selector",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIActivities.cs"
+  },
+  "ExtractTableData": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "ContinueOnError",
+    "DelayAfter",
+    "DelayBefore",
+    "DisplayName",
+    "Element",
+    "FirstRowIsHeader",
+    "FuzzyThreshold",
+    "Image",
+    "MaxRows",
+    "Result",
+    "Selector",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/TableActivities.cs"
+  },
+  "GetText": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "ContinueOnError",
+    "DelayAfter",
+    "DelayBefore",
+    "DisplayName",
+    "Element",
+    "FuzzyThreshold",
+    "Image",
+    "Result",
+    "Selector",
+    "Source",
+    "Timeout",
+    "TrimText",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIActivities.cs"
+  },
+  "KeyboardShortcut": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "ClickBeforeTyping",
+    "ContinueOnError",
+    "DelayAfter",
+    "DelayBefore",
+    "DelayBetweenKeys",
+    "DisplayName",
+    "Element",
+    "FuzzyThreshold",
+    "Image",
+    "Selector",
+    "Shortcut",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIActivities.cs"
+  },
+  "SAPGetTable": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "MaxRows",
+    "Result",
+    "SessionId",
+    "TableId",
+    "Timeout",
+    "UseColumnTitles"
+   ],
+   "source": "OpenRPA.UIKit/Activities/TableActivities.cs"
+  },
+  "SetTextTarget": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "DisplayName",
+    "Element",
+    "EmptyField",
+    "FuzzyThreshold",
+    "InputMode",
+    "MatchScore",
+    "Selector",
+    "Text",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict",
+    "UsedMethod"
+   ],
+   "source": "OpenRPA.UIKit/Activities/SetTextTarget.cs"
+  },
+  "TypeInto": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "AnchorDirection",
+    "AnchorText",
+    "ClickBeforeTyping",
+    "ContinueOnError",
+    "DelayAfter",
+    "DelayBefore",
+    "DelayBetweenKeys",
+    "DisplayName",
+    "Element",
+    "EmptyField",
+    "FuzzyThreshold",
+    "Image",
+    "InputMode",
+    "SecureText",
+    "Selector",
+    "Text",
+    "Timeout",
+    "UseAnchor",
+    "UseFuzzy",
+    "UseStrict"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIActivities.cs"
+  },
+  "UIKitMessageBox": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Buttons",
+    "ChosenButton",
+    "DisplayName",
+    "Text",
+    "Title"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIKitMessageBox.cs"
+  },
+  "UIKitVersion": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "ShowMessageBox",
+    "Version"
+   ],
+   "source": "OpenRPA.UIKit/Activities/UIKitVersion.cs"
+  },
+  "UseApplicationBrowser": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "ApplicationWindow",
+    "Arguments",
+    "Body",
+    "CloseMode",
+    "DisplayName",
+    "FilePath",
+    "Image",
+    "OpenMode",
+    "Selector",
+    "Timeout",
+    "WindowState"
+   ],
+   "source": "OpenRPA.UIKit/Activities/ScopeActivities.cs"
+  }
+ },
  "OpenRPA.Utilities|OpenRPA.Utilities": {
   "AddDataColumn": {
    "content_property": null,
