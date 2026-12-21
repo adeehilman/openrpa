@@ -1,9 +1,10 @@
 <#
   CI smoke test for OpenRPA-Platform-Setup.exe on a Windows runner: quiet install, check that
   OpenRPA and the Platform are installed, then quiet uninstall. Do not run it on a real PC.
-  Usage: powershell -NoProfile -ExecutionPolicy Bypass -File Test-Bundle.ps1 -Setup <path>
+  With -PreviousSetup, installs that older Setup.exe first, so the upgrade path is tested too.
+  Usage: powershell -NoProfile -ExecutionPolicy Bypass -File Test-Bundle.ps1 -Setup <path> [-PreviousSetup <path>]
 #>
-param([Parameter(Mandatory = $true)][string]$Setup)
+param([Parameter(Mandatory = $true)][string]$Setup, [string]$PreviousSetup = "")
 
 $ErrorActionPreference = "Stop"
 $Setup = (Resolve-Path $Setup).Path
@@ -22,8 +23,8 @@ function Find-OpenRPA {
     }
     return $null
 }
-function Run-Setup([string]$arguments, [string]$log) {
-    $p = Start-Process $Setup -ArgumentList "$arguments /log `"$log`"" -Wait -PassThru
+function Run-Setup([string]$arguments, [string]$log, [string]$exe = $Setup) {
+    $p = Start-Process $exe -ArgumentList "$arguments /log `"$log`"" -Wait -PassThru
     if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
         Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "error|failed" | Select-Object -Last 30
         throw "setup $arguments exited with $($p.ExitCode)"
@@ -35,6 +36,12 @@ New-Item -ItemType Directory -Force $work | Out-Null
 $folder = Join-Path $env:LOCALAPPDATA "Programs\OpenRPA-Platform"
 
 Check ($null -eq (Find-OpenRPA)) "runner has no OpenRPA before the test"
+if ($PreviousSetup) {
+    Run-Setup "/quiet" (Join-Path $work "previous.log") (Resolve-Path $PreviousSetup).Path
+    $old = Find-OpenRPA
+    Check ($null -ne $old) "previous Setup installed OpenRPA ($old)"
+    if ($old) { Write-Host ("      previous OpenRPA version: " + (Get-Item $old).VersionInfo.ProductVersion) }
+}
 Run-Setup "/quiet SERVERURL=wss://bundle.example.local/" (Join-Path $work "install.log")
 $exe = Find-OpenRPA
 Check ($null -ne $exe) "OpenRPA installed ($exe)"

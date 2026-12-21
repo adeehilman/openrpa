@@ -20,6 +20,14 @@
                   DowngradeErrorMessage="A newer version of OpenRPA is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <!-- The official open-rpa MSI, installed per-user by older Setup.exe versions, uses the same folder
+         (%LOCALAPPDATA%\Programs\OpenRPA). Remove it first: otherwise, when the old Setup is removed during
+         the upgrade, its uninstall deletes our freshly installed files. -->
+    <Upgrade Code="C3CA861F-6A0C-40AD-B62D-EF94B84256EC">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Maximum="255.255.65535" IncludeMaximum="yes"
+                      Property="OFFICIALOPENRPAFOUND" MigrateFeatures="no" />
+    </Upgrade>
+
     <Icon Id="OpenRPAIcon" SourceFile="$(var.RepoRoot)\OpenRPA\Resources\open_rpa.ico" />
     <Property Id="ARPPRODUCTICON" Value="OpenRPAIcon" />
 

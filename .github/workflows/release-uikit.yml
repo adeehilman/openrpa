@@ -156,10 +156,17 @@ jobs:
             exit $code
           }
 
-      - name: Test OpenRPA-Platform-Setup.exe (OpenRPA + Platform, install and uninstall)
+      - name: Test OpenRPA-Platform-Setup.exe (upgrade from an older Setup, then uninstall)
         shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Test-Bundle.ps1 -Setup out\OpenRPA-Platform-Setup.exe 2>&1 | Tee-Object -FilePath bundletest.log
+          # uikit-v1.0.28: the last Setup with the official OpenRPA MSI. Users upgrade from Setups like it.
+          $headers = @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN"; "Accept" = "application/octet-stream" }
+          $rel = Invoke-RestMethod -Headers @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN" } -Uri "https://api.github.com/repos/${{ github.repository }}/releases/tags/uikit-v1.0.28"
+          $asset = $rel.assets | Where-Object { $_.name -eq "OpenRPA-Platform-Setup.exe" } | Select-Object -First 1
+          Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri $asset.url -OutFile out\Previous-Setup.exe
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Test-Bundle.ps1 -Setup out\OpenRPA-Platform-Setup.exe -PreviousSetup out\Previous-Setup.exe 2>&1 | Tee-Object -FilePath bundletest.log
           $code = $LASTEXITCODE
           $lines = Get-Content bundletest.log | Where-Object { $_ -match 'PASS|FAIL|error|exited|version' } | Select-Object -First 40
           $title = if ($code -ne 0) { "error title=Setup.exe test failures" } else { "notice title=Setup.exe test" }
