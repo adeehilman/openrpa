@@ -130,8 +130,8 @@ jobs:
             $errors = Get-Content $log | Where-Object { $_ -match 'error' } | Select-Object -Unique -First 40
             if ($errors) { Write-Output ("::error title=${title}::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
           }
-          # OpenRPA itself (our build). Validation (ICE) is skipped: harvested per-user files use file key paths.
-          wix build tools\platform-msi\OpenRPA.App.wxs -arch x86 -sval -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "AppDir=$env:GITHUB_WORKSPACE\out\app" -o out\OpenRPA.msi 2>&1 | Tee-Object -FilePath wixapp.log
+          # OpenRPA itself (our build). (wix build does not run ICE validation).
+          wix build tools\platform-msi\OpenRPA.App.wxs -arch x86 -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "AppDir=$env:GITHUB_WORKSPACE\out\app" -o out\OpenRPA.msi 2>&1 | Tee-Object -FilePath wixapp.log
           if ($LASTEXITCODE -ne 0) { Fail-With "OpenRPA.msi build errors" wixapp.log; Write-Output ("::error title=OpenRPA.msi build log tail::" + ((Get-Content wixapp.log | Select-Object -Last 20) -join '%0A')); exit 1 }
           wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -ext WixToolset.UI.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
           if ($LASTEXITCODE -ne 0) { Fail-With "MSI build errors" wix.log; Write-Output ("::error title=MSI build log tail::" + ((Get-Content wix.log | Select-Object -Last 20) -join '%0A')); exit 1 }
