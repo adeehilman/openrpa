@@ -1,0 +1,46 @@
+name: Build OpenRPA
+
+# Builds the OpenRPA application on a Windows runner on every push to the rebuild branch.
+# Download the "OpenRPA-portable" artifact, unzip it on a Windows PC and run OpenRPA.exe.
+
+on:
+  push:
+    branches: ['rebuild-openrpa', 'claude/**']
+    paths-ignore: ['docs/**', '**/*.md', 'OpenRPA.OutlookDesktop/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build OpenRPA
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\OpenRPA\"
+          msbuild "OpenRPA\OpenRPA.csproj" /restore /m /v:minimal `
+            /p:Configuration=Release /p:Platform=AnyCPU /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            # Job logs need a token to read; annotations do not. Put the compiler errors in one.
+            $errors = Get-Content build.log | Where-Object { $_ -match ': error ' } | ForEach-Object { ($_ -replace [regex]::Escape($env:GITHUB_WORKSPACE + '\'), '').Trim() } | Select-Object -Unique -First 60
+            if (-not $errors) { $errors = Get-Content build.log | Select-Object -Last 40 }
+            Write-Output ("::error title=Build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
+            exit $code
+          }
+          $warnings = Get-Content build.log | Where-Object { $_ -match 'CompactView|WFDesigner' -and $_ -match ': warning ' } | Select-Object -Unique -First 30
+          if ($warnings) { Write-Output ("::warning title=Designer warnings::" + (($warnings -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRPA-portable
+          path: out/OpenRPA/
+          retention-days: 14
