@@ -84,6 +84,8 @@ jobs:
           $errors = Build "OpenRPA\OpenRPA.csproj"
           if ($errors) { Write-Output ("::error title=OpenRPA build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')); exit 1 }
           # Plugins the official installer ships. One that fails is left out (warning), the rest still ship.
+          # Not here: OpenRPA.SAP (needs SAP GUI's COM libraries on the build PC; use OpenRPA.UIKit.Sap) and
+          # OpenRPA.WorkItems (its post-build pushes a NuGet package).
           $plugins = @(
             "OpenRPA.Utilities\OpenRPA.Utilities.csproj", "OpenRPA.OpenFlowDB\OpenRPA.OpenFlowDB.csproj",
             "OpenRPA.PS\OpenRPA.PS.csproj", "OpenRPA.Office\OpenRPA.Office.csproj", "OpenRPA.Forms\OpenRPA.Forms.csproj",
@@ -107,6 +109,8 @@ jobs:
           if (-not (Test-Path "$out\OpenRPA.exe")) { Write-Output "::error title=OpenRPA.exe missing::not found in out\app"; exit 1 }
           $files = Get-ChildItem $out -Recurse -File
           Write-Output ("::notice title=OpenRPA build::OpenRPA.exe " + (Get-Item "$out\OpenRPA.exe").VersionInfo.ProductVersion + ", " + $files.Count + " files, " + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB) + " MB. Plugins: " + ($built -join ", ") + $(if ($skipped) { ". Left out: " + ($skipped -join ", ") } else { "" }))
+          # A left-out plugin must not fail the step (its msbuild exit code is still in $LASTEXITCODE).
+          exit 0
 
       - name: Build OpenRPA-Platform.msi and OpenRPA-Platform-Setup.exe (WiX 5)
         shell: pwsh
