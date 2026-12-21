@@ -1,0 +1,113 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="Outlook_SAP_Attachments"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:uk="clr-namespace:OpenRPA.UIKit;assembly=OpenRPA.UIKit"
+ xmlns:uo="clr-namespace:OpenRPA.UIKit.Outlook;assembly=OpenRPA.UIKit"
+ xmlns:us="clr-namespace:OpenRPA.UIKit.Sap;assembly=OpenRPA.UIKit"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Short flow: get emails → open SAP Logon → log in → call a transaction →
+    For Each email: save its attachments to a folder → For Each file in that folder: show its full path.
+    Activities: OpenRPA.UIKit (Outlook, SAP, Message Box) and System.Activities (ForEach, If, Assign).
+    Arguments (lower case; OpenRPA lower-cases command-line argument names), example values:
+      mailfolder       Inbox                      (or Inbox\Invoices)
+      subjectcontains  Invoice                    (empty = any subject)
+      outputfolder     C:\RPA\Attachments
+      sapconnection    PRD - Production           (exactly as in the SAP Logon list)
+      sapclient        100
+      sapuser          RPAUSER
+      sappassword      (for a test only; use Secure password / an OpenFlow credential in production)
+      tcode            VA01
+  -->
+  <x:Members>
+    <x:Property Name="mailfolder" Type="InArgument(x:String)" />
+    <x:Property Name="subjectcontains" Type="InArgument(x:String)" />
+    <x:Property Name="outputfolder" Type="InArgument(x:String)" />
+    <x:Property Name="sapconnection" Type="InArgument(x:String)" />
+    <x:Property Name="sapclient" Type="InArgument(x:String)" />
+    <x:Property Name="sapuser" Type="InArgument(x:String)" />
+    <x:Property Name="sappassword" Type="InArgument(x:String)" />
+    <x:Property Name="tcode" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>OpenRPA</x:String>
+      <x:String>OpenRPA.UIKit</x:String>
+      <x:String>OpenRPA.UIKit.Outlook</x:String>
+      <x:String>OpenRPA.UIKit.Sap</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>OpenRPA</AssemblyReference>
+      <AssemblyReference>OpenRPA.Interfaces</AssemblyReference>
+      <AssemblyReference>OpenRPA.UIKit</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Outlook → SAP → Attachments">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="scg:List(uo:OutlookMail)" Name="mails" />
+    </Sequence.Variables>
+
+    <!-- 1. Get mail -->
+    <uo:GetOutlookMailMessages DisplayName="Get mail with attachments" Folder="[mailfolder]" SubjectContains="[subjectcontains]"
+      OnlyUnread="True" WithAttachmentsOnly="True" Top="[50]" Result="[mails]" />
+
+    <!-- 2. Open SAP Logon, 3. log in and go to the transaction -->
+    <us:SAPLogon DisplayName="SAP Logon" ConnectionName="[sapconnection]" ReuseOpenConnection="True" WindowState="Maximize">
+      <us:SAPLogon.Body>
+        <Sequence DisplayName="Do">
+          <us:SAPLogin DisplayName="SAP Login" Client="[sapclient]" User="[sapuser]" Password="[sappassword]" />
+          <us:SAPCallTransaction DisplayName="Go to transaction" TransactionCode="[tcode]" />
+        </Sequence>
+      </us:SAPLogon.Body>
+    </us:SAPLogon>
+
+    <!-- 4. Loop over the emails: save the attachments in the folder -->
+    <ForEach x:TypeArguments="uo:OutlookMail" DisplayName="For each mail" Values="[mails]">
+      <ActivityAction x:TypeArguments="uo:OutlookMail">
+        <ActivityAction.Argument>
+          <DelegateInArgument x:TypeArguments="uo:OutlookMail" Name="mail" />
+        </ActivityAction.Argument>
+        <uo:SaveEmailAttachments DisplayName="Save attachments" Mail="[mail]" FolderPath="[outputfolder]"
+          Overwrite="True" SkipInlineImages="True" />
+      </ActivityAction>
+    </ForEach>
+
+    <!-- 5. Loop over the files in the folder: full path → message box -->
+    <If DisplayName="Folder exists?" Condition="[Directory.Exists(outputfolder)]">
+      <If.Then>
+        <ForEach x:TypeArguments="x:String" DisplayName="For each file in folder" Values="[Directory.GetFiles(outputfolder)]">
+          <ActivityAction x:TypeArguments="x:String">
+            <ActivityAction.Argument>
+              <DelegateInArgument x:TypeArguments="x:String" Name="file" />
+            </ActivityAction.Argument>
+            <Sequence DisplayName="File">
+              <Sequence.Variables>
+                <Variable x:TypeArguments="x:String" Name="fullPath" />
+              </Sequence.Variables>
+              <Assign x:TypeArguments="x:String" DisplayName="Get full path" To="[fullPath]" Value="[Path.GetFullPath(file)]" />
+              <uk:UIKitMessageBox DisplayName="Message box: full path" Text="[fullPath]" Title="[&quot;File&quot;]" Buttons="OK" />
+            </Sequence>
+          </ActivityAction>
+        </ForEach>
+      </If.Then>
+      <If.Else>
+        <uk:UIKitMessageBox DisplayName="Message box: no folder" Text="[&quot;Folder tidak ada: &quot; &amp; outputfolder]" Title="[&quot;File&quot;]" Buttons="OK" />
+      </If.Else>
+    </If>
+  </Sequence>
+</Activity>
