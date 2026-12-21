@@ -66,27 +66,13 @@ namespace OpenRPA.Interfaces
         public static void Restore()
         {
             if (MainWindow == null) return;
-            RunUI(() =>
-            {
-                try
-                {
-                    MainWindow.Visibility = System.Windows.Visibility.Visible;
-                    if (MainWindow.WindowState == System.Windows.WindowState.Minimized || MainWindow.Visibility == System.Windows.Visibility.Hidden)
-                    {
-                        MainWindow.Show();
-                        MainWindow.Visibility = System.Windows.Visibility.Visible;
-                        Restore(Handle);
-                        ActivateWindow(MainWindow);
-                        MainWindow.Activate();
-                        MainWindow.Focus();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log.Error(ex.ToString());
-                }
-            }, 1000);
+            Restore(MainWindow);
         }
+        /// <summary>
+        /// Makes the window visible. When it was hidden (e.g. minimized to the tray) or minimized,
+        /// it is also shown in the taskbar, restored to its last size, moved back onto a screen
+        /// if needed, and brought to the front.
+        /// </summary>
         public static void Restore(System.Windows.Window window)
         {
             if (window == null) return;
@@ -94,21 +80,55 @@ namespace OpenRPA.Interfaces
             {
                 try
                 {
+                    // Read the state before changing it: the old code set Visibility first and
+                    // then tested it, so a hidden window was never brought back to the front.
+                    bool wasHidden = !window.IsVisible || window.Visibility != System.Windows.Visibility.Visible;
+                    bool wasMinimized = window.WindowState == System.Windows.WindowState.Minimized;
                     window.Visibility = System.Windows.Visibility.Visible;
-                    if (window.WindowState == System.Windows.WindowState.Minimized || MainWindow.Visibility == System.Windows.Visibility.Hidden)
+                    if (!wasHidden && !wasMinimized) return;
+                    window.Show();
+                    window.ShowInTaskbar = true;
+                    IntPtr hWnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                    if (window.WindowState == System.Windows.WindowState.Minimized)
                     {
-                        window.Visibility = System.Windows.Visibility.Visible;
-                        IntPtr hWnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                        Restore(hWnd);
-                        MainWindow.Activate();
-                        MainWindow.Focus();
+                        // SW_RESTORE returns to the size before minimizing (maximized stays maximized).
+                        if (hWnd != IntPtr.Zero) NativeMethods.ShowWindow(hWnd, NativeMethods.SW_RESTORE);
+                        else window.WindowState = System.Windows.WindowState.Normal;
                     }
+                    EnsureOnScreen(window);
+                    if (hWnd != IntPtr.Zero) NativeMethods.SetForegroundWindow(hWnd);
+                    window.Activate();
+                    // Windows may refuse to bring a window of a background app to the front; a
+                    // short Topmost toggle makes it come up above the other windows.
+                    window.Topmost = true;
+                    window.Topmost = false;
+                    window.Focus();
                 }
                 catch (Exception ex)
                 {
                     Log.Error(ex.ToString());
                 }
             }, 1000);
+        }
+        /// <summary>Moves a normal (not maximized) window back to the primary screen when it is off all screens.</summary>
+        public static void EnsureOnScreen(System.Windows.Window window)
+        {
+            if (window == null || window.WindowState != System.Windows.WindowState.Normal) return;
+            if (double.IsNaN(window.Left) || double.IsNaN(window.Top)) return;
+            var left = System.Windows.SystemParameters.VirtualScreenLeft;
+            var top = System.Windows.SystemParameters.VirtualScreenTop;
+            var right = left + System.Windows.SystemParameters.VirtualScreenWidth;
+            var bottom = top + System.Windows.SystemParameters.VirtualScreenHeight;
+            // The title bar must be reachable: at least 100 pixels of it on the screens, horizontally and vertically.
+            var width = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+            bool visible = window.Left + 100 < right && window.Left + width - 100 > left
+                && window.Top >= top - 20 && window.Top + 30 < bottom;
+            if (visible) return;
+            var area = System.Windows.SystemParameters.WorkArea;
+            window.Width = Math.Min(window.Width, area.Width);
+            window.Height = Math.Min(window.Height, area.Height);
+            window.Left = area.Left + (area.Width - window.Width) / 2;
+            window.Top = area.Top + (area.Height - window.Height) / 2;
         }
         public static void Restore(IntPtr hWnd)
         {
@@ -123,16 +143,16 @@ namespace OpenRPA.Interfaces
                 Log.Error(ex.ToString());
             }
         }
-        private static IntPtr _handle = IntPtr.Zero;
+        /// <summary>
+        /// Handle of the current main window. Not cached: in agent mode the main window is
+        /// replaced by the AgentWindow after startup, and a cached handle pointed at the old one.
+        /// </summary>
         public static IntPtr Handle
         {
             get
             {
-                if (_handle == IntPtr.Zero)
-                {
-                    _handle = new System.Windows.Interop.WindowInteropHelper(MainWindow).Handle;
-                }
-                return _handle;
+                if (MainWindow == null) return IntPtr.Zero;
+                return new System.Windows.Interop.WindowInteropHelper(MainWindow).Handle;
             }
         }
         public static System.Windows.Window MainWindow { get; set; }

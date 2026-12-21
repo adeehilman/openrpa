@@ -111,9 +111,12 @@ namespace OpenRPA
                 var iconStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Resources/open_rpa.ico")).Stream;
                 notifyIcon.Icon = new System.Drawing.Icon(iconStream);
                 notifyIcon.Visible = false;
+                notifyIcon.Text = "OpenRPA";
                 //notifyIcon.ShowBalloonTip(5000, "Title", "Text", System.Windows.Forms.ToolTipIcon.Info);
-                notifyIcon.Click += nIcon_Click;
+                // Left click opens OpenRPA. Click also fires for the right button, which must only open the menu.
+                notifyIcon.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) nIcon_Click(s, e); };
                 notifyIcon.DoubleClick += nIcon_Click;
+                notifyIcon.ContextMenuStrip = CreateTrayMenu();
             }
             catch (Exception ex)
             {
@@ -181,7 +184,74 @@ namespace OpenRPA
         }
         void nIcon_Click(object sender, EventArgs e)
         {
+            ShowMainWindow();
+        }
+        /// <summary>Set when the user chose Exit in the tray menu: windows then close instead of hiding to the tray.</summary>
+        public static bool ExitRequested { get; private set; }
+        /// <summary>Set when OpenRPA was asked to show itself before its window existed (still loading).</summary>
+        public static bool PendingShow { get; set; }
+        private static bool hiddenToTrayTipShown;
+        private static System.Windows.Forms.ContextMenuStrip CreateTrayMenu()
+        {
+            var menu = new System.Windows.Forms.ContextMenuStrip();
+            var open = new System.Windows.Forms.ToolStripMenuItem("Open OpenRPA");
+            open.Font = new System.Drawing.Font(open.Font, System.Drawing.FontStyle.Bold);
+            open.Click += (s, e) => ShowMainWindow();
+            var exit = new System.Windows.Forms.ToolStripMenuItem("Exit");
+            exit.Click += (s, e) => ExitApplication();
+            menu.Items.Add(open);
+            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+            menu.Items.Add(exit);
+            return menu;
+        }
+        /// <summary>Shows and activates the main window, or remembers to do so once it has been created.</summary>
+        public static void ShowMainWindow()
+        {
+            if (GenericTools.MainWindow == null)
+            {
+                PendingShow = true;
+                try { notifyIcon.ShowBalloonTip(3000, "OpenRPA", "OpenRPA is still loading, the window opens when it is ready.", System.Windows.Forms.ToolTipIcon.Info); }
+                catch (Exception) { }
+                return;
+            }
             GenericTools.Restore();
+        }
+        /// <summary>Called when a window hides itself to the tray; explains, once per session, where OpenRPA went.</summary>
+        public static void HiddenToTray()
+        {
+            notifyIcon.Visible = true;
+            if (hiddenToTrayTipShown) return;
+            hiddenToTrayTipShown = true;
+            try { notifyIcon.ShowBalloonTip(4000, "OpenRPA is still running", "Click the OpenRPA icon in the tray to open it again. Right-click it and choose Exit to close OpenRPA.", System.Windows.Forms.ToolTipIcon.Info); }
+            catch (Exception) { }
+        }
+        /// <summary>
+        /// Exit from the tray menu: closes the main window the normal way (unsaved workflows are
+        /// still offered for saving), and shuts down if there is no window to close.
+        /// </summary>
+        public static void ExitApplication()
+        {
+            ExitRequested = true;
+            GenericTools.RunUI(() =>
+            {
+                try
+                {
+                    var window = Current == null ? null : Current.MainWindow;
+                    if (window == null || !window.IsLoaded)
+                    {
+                        Current?.Shutdown();
+                        return;
+                    }
+                    // A save prompt must not open behind a hidden window.
+                    if (!window.IsVisible || window.WindowState == WindowState.Minimized) GenericTools.Restore(window);
+                    window.Close();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex.ToString());
+                    Current?.Shutdown();
+                }
+            });
         }
         private void Application_Exit(object sender, ExitEventArgs e)
         {
@@ -193,8 +263,18 @@ namespace OpenRPA
         }
         public bool SignalExternalCommandLineArgs(IList<string> args)
         {
-            if (!Config.local.isagent)
-                nIcon_Click(null, null);
+            // OpenRPA was started again. A plain start (shortcut, taskbar, Start menu) means
+            // "show me OpenRPA", also in agent mode. A start that runs a workflow keeps an agent hidden.
+            bool runsWorkflow = false;
+            try
+            {
+                runsWorkflow = new CommandLineParser().Parse(args, true).ContainsKey("workflowid");
+            }
+            catch (Exception)
+            {
+            }
+            if (!Config.local.isagent || !runsWorkflow)
+                ShowMainWindow();
             RobotInstance.instance.ParseCommandLineArgs(args);
             return true;
         }
@@ -207,7 +287,8 @@ namespace OpenRPA
                 if (!Config.local.isagent)
                 {
                     StartupUri = new Uri("/OpenRPA;component/MainWindow.xaml", UriKind.Relative);
-                    notifyIcon.Visible = false;
+                    // Always in the tray, so OpenRPA can be opened and exited from there.
+                    notifyIcon.Visible = true;
                 }
                 else
                 {
