@@ -49,9 +49,12 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <None Include="Resources\outlook.png" Pack="true" PackagePath="" />
+    <!-- Ship the Outlook interop next to the activities DLL. -->
+    <None Include="lib\Microsoft.Office.Interop.Outlook.dll" Pack="true" PackagePath="lib\net462" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\OpenRPA.Interfaces\OpenRPA.Interfaces.csproj" />
+    <!-- Already shipped with the installed OpenRPA: compile against it, do not make it a package dependency. -->
+    <ProjectReference Include="..\OpenRPA.Interfaces\OpenRPA.Interfaces.csproj" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Microsoft.Office.Interop.Outlook">
