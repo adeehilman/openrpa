@@ -446,7 +446,7 @@ namespace OpenRPA
             if (WindowState == WindowState.Minimized)
             {
                 Visibility = Visibility.Hidden;
-                App.notifyIcon.Visible = true;
+                App.HiddenToTray();
             }
             else
             {

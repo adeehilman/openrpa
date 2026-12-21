@@ -268,6 +268,8 @@ namespace OpenRPA
             try
             {
                 RobotInstance.instance.AutoReloading = false;
+                // Exit in the tray menu closes the agent; the X button only hides it to the tray.
+                if (App.ExitRequested) AllowQuite = true;
                 Log.Information("AllowQuite: " + AllowQuite);
                 if (AllowQuite && e.Cancel == false)
                 {
@@ -284,7 +286,7 @@ namespace OpenRPA
                 {
                     RobotInstance.instance.AutoReloading = true;
                     Visibility = Visibility.Hidden;
-                    App.notifyIcon.Visible = true;
+                    App.HiddenToTray();
                 }
                 e.Cancel = !AllowQuite;
             }
@@ -309,8 +311,10 @@ namespace OpenRPA
         {
             if (WindowState == WindowState.Minimized)
             {
+                // Clicking the taskbar button of the active window minimizes it, and the agent then
+                // hides to the tray (its taskbar button disappears). Say where it went.
                 Visibility = Visibility.Hidden;
-                App.notifyIcon.Visible = true;
+                App.HiddenToTray();
             }
             else
             {

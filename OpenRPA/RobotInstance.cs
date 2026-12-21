@@ -222,6 +222,12 @@ namespace OpenRPA
             try
             {
                 if (!Config.local.isagent) Show();
+                if (App.PendingShow)
+                {
+                    // OpenRPA was started again (or its tray icon clicked) while it was still loading.
+                    App.PendingShow = false;
+                    GenericTools.Restore();
+                }
                 ReadyForAction?.Invoke();
                 Input.InputDriver.Instance.Initialize();
 
