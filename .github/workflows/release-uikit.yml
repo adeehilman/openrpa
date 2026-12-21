@@ -92,10 +92,10 @@ jobs:
             "OpenRPA.IE\OpenRPA.IE.csproj", "OpenRPA.NM\OpenRPA.NM.csproj", "OpenRPA.Image\OpenRPA.Image.csproj",
             "OpenRPA.Java\OpenRPA.Java.csproj", "OpenRPA.Script\OpenRPA.Script.csproj",
             "OpenRPA.TerminalEmulator\OpenRPA.TerminalEmulator.csproj", "OpenRPA.Database\OpenRPA.Database.csproj",
-            "OpenRPA.MSSpeech\OpenRPA.MSSpeech.csproj", "OpenRPA.SAP\OpenRPA.SAP.csproj",
+            "OpenRPA.MSSpeech\OpenRPA.MSSpeech.csproj",
             "OpenRPA.FileWatcher\OpenRPA.FileWatcher.csproj", "OpenRPA.AviRecorder\OpenRPA.AviRecorder.csproj",
             "OpenRPA.Elis.Rossum\OpenRPA.Elis.Rossum.csproj", "OpenRPA.RDServicePlugin\OpenRPA.RDServicePlugin.csproj",
-            "OpenRPA.Storage.LiteDB\OpenRPA.Storage.LiteDB.csproj", "OpenRPA.WorkItems\OpenRPA.WorkItems.Activities.csproj"
+            "OpenRPA.Storage.LiteDB\OpenRPA.Storage.LiteDB.csproj"
           )
           $built = @(); $skipped = @()
           foreach ($p in $plugins) {
