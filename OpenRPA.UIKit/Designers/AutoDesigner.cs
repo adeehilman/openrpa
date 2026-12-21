@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Activities;
 using System.Activities.Presentation;
 using System.Activities.Presentation.Converters;
@@ -34,6 +34,20 @@ namespace OpenRPA.UIKit.Designers
             base.OnModelItemChanged(newItem);
             try { Content = Build(newItem as ModelItem); }
             catch (Exception ex) { Content = new TextBlock { Text = "Designer error: " + ex.Message, Foreground = Brushes.DarkRed }; }
+            EnsureImportsOnce(newItem as ModelItem);
+        }
+
+        private bool importsChecked;
+        /// <summary>
+        /// Once per designer (on drop and on open), after the designer has finished loading:
+        /// add the namespaces this activity needs to the workflow's Imports.
+        /// </summary>
+        private void EnsureImportsOnce(ModelItem item)
+        {
+            if (importsChecked || item == null) return;
+            importsChecked = true;
+            Dispatcher.BeginInvoke(new Action(() => ImportHelper.EnsureImports(Context, item)),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private static T Attribute<T>(ModelProperty property) where T : Attribute
