@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   OpenRPA-Platform-Setup.exe: one setup for a new PC, like the UiPath installer. It installs, in order:
-    1. OpenRPA (the official MSI from open-rpa/openrpa, version pinned in CI)
+    1. OpenRPA (OpenRPA.msi built by CI from this repository: OpenRPA + plugins, per-user)
     2. OpenRPA-Platform.msi (launcher, Robot/Designer shortcuts, scheduled update check)
   Shows the version and the licence, and offers "Launch" (opens OpenRPA Robot) at the end.
   Command line, e.g. for a different server:

@@ -14,10 +14,10 @@ function Check([bool]$ok, [string]$what) {
 }
 function Find-OpenRPA {
     foreach ($c in @(
+        (Join-Path $env:LOCALAPPDATA "Programs\OpenRPA\OpenRPA.exe"),  # OpenRPA.msi from this repository (per-user)
         (Join-Path $env:ProgramFiles "OpenRPA\OpenRPA.exe"),
         (Join-Path ${env:ProgramFiles(x86)} "OpenRPA\OpenRPA.exe"),
-        (Join-Path $env:LOCALAPPDATA "OpenRPA\OpenRPA.exe"),
-        (Join-Path $env:LOCALAPPDATA "Programs\OpenRPA\OpenRPA.exe"))) {
+        (Join-Path $env:LOCALAPPDATA "OpenRPA\OpenRPA.exe"))) {
         if ($c -and (Test-Path $c)) { return $c }
     }
     return $null
@@ -39,6 +39,7 @@ Run-Setup "/quiet SERVERURL=wss://bundle.example.local/" (Join-Path $work "insta
 $exe = Find-OpenRPA
 Check ($null -ne $exe) "OpenRPA installed ($exe)"
 if ($exe) { Write-Host ("      OpenRPA version: " + (Get-Item $exe).VersionInfo.ProductVersion) }
+Check ($exe -and (Get-Item $exe).VersionInfo.ProductVersion -like "*platform.*") "OpenRPA is our own build (not the official MSI)"
 Check (Test-Path (Join-Path $folder "OpenRPA-Launcher.ps1")) "OpenRPA Platform installed"
 Check (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "OpenRPA Robot.lnk")) "Desktop shortcut OpenRPA Robot"
 $reg = Get-ItemProperty "HKCU:\Software\OpenRPA-Platform" -ErrorAction SilentlyContinue

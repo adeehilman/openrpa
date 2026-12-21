@@ -16,11 +16,13 @@ Yang dipasang:
 
 ## Pemasangan
 
-**PC user (sekali klik):** jalankan `OpenRPA-Platform-Setup.exe` dari GitHub Release. Setup ini memasang OpenRPA (MSI resmi, versi dikunci di CI) lalu OpenRPA Platform, menampilkan versi dan lisensi, dan di akhir ada tombol **Launch** untuk membuka OpenRPA Robot.
+**PC user (sekali klik):** jalankan `OpenRPA-Platform-Setup.exe` dari GitHub Release. Setup ini memasang OpenRPA **hasil build dari repo ini** (`OpenRPA.msi`: OpenRPA + plugin, per-user ke `%LOCALAPPDATA%\Programs\OpenRPA`, dengan perbaikan tray: klik kanan → Exit, jendela selalu muncul lagi) lalu OpenRPA Platform, menampilkan versi dan lisensi, dan di akhir ada tombol **Launch** untuk membuka OpenRPA Robot.
 
 **IT:** `OpenRPA-Platform-Deploy.zip` berisi `1-OpenRPA.msi`, `2-OpenRPA-Platform.msi`, dan `install.cmd`. Pasang dengan urutan itu, atau jalankan `install.cmd /qn SERVERURL=...`.
 
 `OpenRPA-Platform.msi` saja (tanpa OpenRPA) hanya untuk PC yang sudah punya OpenRPA.
+
+PC yang dulu memasang OpenRPA resmi (Program Files) boleh membiarkannya: launcher memakai `%LOCALAPPDATA%\Programs\OpenRPA` lebih dulu. Untuk merapikan, uninstall "OpenRPA" versi lama dari Apps (perlu admin).
 
 Properti untuk MSI Platform (berlaku juga untuk `Setup.exe` dan `install.cmd`), dengan server dan sumber update perusahaan:
 

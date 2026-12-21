@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OpenRPA.msi: OpenRPA itself, built from this repository (with our fixes: tray menu with Exit,
+  window always comes back), instead of the official open-rpa MSI.
+  Per-user (no admin): installs into %LOCALAPPDATA%\Programs\OpenRPA, which the launcher checks first.
+  No shortcuts here: OpenRPA-Platform.msi adds "OpenRPA Robot" and "OpenRPA Designer".
+  Build (WiX Toolset 5):
+    wix build OpenRPA.App.wxs -d Version=1.0.1 -d RepoRoot=<repo> -d AppDir=<folder with OpenRPA.exe> -o OpenRPA.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="OpenRPA $(var.Version)"
+           Manufacturer="OpenRPA Platform (internal)"
+           Version="$(var.Version)"
+           UpgradeCode="5D7C2E61-3F0B-4C7A-9E2D-8B41A6F0C913"
+           Scope="perUser"
+           Language="1033"
+           Compressed="yes">
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of OpenRPA is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="OpenRPAIcon" SourceFile="$(var.RepoRoot)\OpenRPA\Resources\open_rpa.ico" />
+    <Property Id="ARPPRODUCTICON" Value="OpenRPAIcon" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="OpenRPA" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="OpenRPA" Level="1">
+      <ComponentRef Id="AppRegistry" />
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <!-- Same value the official installer writes, so tools that look for OpenRPA find this copy. -->
+    <Component Id="AppRegistry" Directory="INSTALLFOLDER" Guid="8E1F4B2A-6C3D-4E59-A7B0-2D9C5F1E3A84">
+      <RegistryValue Root="HKCU" Key="Software\OpenRPA" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      <RemoveFolder Id="RemoveAppFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="RemoveAppLocalPrograms" Directory="LocalProgramsDir" On="uninstall" />
+    </Component>
+
+    <!-- Everything the build produced (OpenRPA.exe, plugins, dependencies, language folders). -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.AppDir)\**">
+        <Exclude Files="$(var.AppDir)\**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+  </Package>
+</Wix>

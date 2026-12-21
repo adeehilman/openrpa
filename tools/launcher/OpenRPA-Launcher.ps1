@@ -114,10 +114,10 @@ function Get-OpenRPAFolder {
 function Get-OpenRPAExe {
     if ($OpenRPAPath -and (Test-Path $OpenRPAPath)) { return $OpenRPAPath }
     $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\OpenRPA\OpenRPA.exe"),  # OpenRPA.msi from this repository (per-user)
         (Join-Path $env:ProgramFiles "OpenRPA\OpenRPA.exe"),
         (Join-Path ${env:ProgramFiles(x86)} "OpenRPA\OpenRPA.exe"),
-        (Join-Path $env:LOCALAPPDATA "OpenRPA\OpenRPA.exe"),
-        (Join-Path $env:LOCALAPPDATA "Programs\OpenRPA\OpenRPA.exe")
+        (Join-Path $env:LOCALAPPDATA "OpenRPA\OpenRPA.exe")
     )
     foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
     return $null

@@ -1,8 +1,8 @@
 name: Release OpenRPA Platform
 
 # Every push that changes the plugin, the launcher or the installer builds, on a Windows runner,
-# OpenRPA.UIKit.dll, OpenRPA-Platform.msi and OpenRPA-Platform-Setup.exe (official OpenRPA MSI +
-# Platform MSI), tests them, and publishes a GitHub Release (tag uikit-v1.0.<run number>; the
+# OpenRPA.UIKit.dll, OpenRPA.msi (OpenRPA + plugins built from this repository), OpenRPA-Platform.msi
+# and OpenRPA-Platform-Setup.exe (both MSIs), tests them, and publishes a GitHub Release (tag uikit-v1.0.<run number>; the
 # launcher looks for that prefix, so it stays).
 # The launcher (tools/launcher) on each developer PC checks these releases and installs
 # the newest DLL into the OpenRPA extensions folder before starting OpenRPA.
@@ -11,7 +11,9 @@ on:
   push:
     branches: ['claude/**', 'master', 'main']
     paths:
-      - 'OpenRPA.UIKit/**'
+      - 'OpenRPA/**'
+      - 'OpenRPA.*/**'
+      - '!OpenRPA.SetupProject/**'
       - 'tools/launcher/**'
       - 'tools/launcher-tests/**'
       - 'tools/platform-msi/**'
@@ -31,6 +33,8 @@ jobs:
       OPENRPA_VERSION: "1.4.57.13"
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: microsoft/setup-msbuild@v2
 
@@ -57,44 +61,52 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher-tests\Test-Launcher.ps1 -Dll $dll
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Get the official OpenRPA installer (pinned version)
-        shell: powershell
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build OpenRPA from this repository (app + plugins)
+        shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
-          $want = $env:OPENRPA_VERSION
-          $headers = @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN" }
-          $releases = @()
-          foreach ($page in 1..3) {
-            $releases += Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/open-rpa/openrpa/releases?per_page=100&page=$page"
+          # One folder with OpenRPA.exe and every plugin, like the official installer, but from our code
+          # (tray menu with Exit, window always comes back). Packed into out\OpenRPA.msi in the next step.
+          $out = Join-Path $env:GITHUB_WORKSPACE "out\app\"
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          function Build([string]$proj) {
+            $log = "build-" + [IO.Path]::GetFileNameWithoutExtension($proj) + ".log"
+            msbuild $proj /restore /m /v:minimal /p:Configuration=Release /p:Platform=AnyCPU `
+              /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" "/p:InformationalVersion=$env:OPENRPA_VERSION+platform.$env:VERSION.$sha" 2>&1 | Out-File $log
+            $code = $LASTEXITCODE
+            if ($code -ne 0) {
+              $errors = Get-Content $log | Where-Object { $_ -match ': error ' } | ForEach-Object { ($_ -replace [regex]::Escape($env:GITHUB_WORKSPACE + '\'), '').Trim() } | Select-Object -Unique -First 30
+              if (-not $errors) { $errors = Get-Content $log | Select-Object -Last 15 }
+              return ,$errors
+            }
+            return $null
           }
-          $rel = $releases | Where-Object { $_.tag_name -match "(^|[^0-9.])$([regex]::Escape($want))$" } | Select-Object -First 1
-          if (-not $rel) {
-            $near = ($releases | Where-Object { $_.tag_name -like "*1.4.5*" } | ForEach-Object { $_.tag_name }) -join ", "
-            Write-Output "::error title=OpenRPA $want not found::Release tags near it: $near"
-            exit 1
+          # The app itself must build; it also builds Interfaces, CodeEditor, Net and Windows.
+          $errors = Build "OpenRPA\OpenRPA.csproj"
+          if ($errors) { Write-Output ("::error title=OpenRPA build errors::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')); exit 1 }
+          # Plugins the official installer ships. One that fails is left out (warning), the rest still ship.
+          $plugins = @(
+            "OpenRPA.Utilities\OpenRPA.Utilities.csproj", "OpenRPA.OpenFlowDB\OpenRPA.OpenFlowDB.csproj",
+            "OpenRPA.PS\OpenRPA.PS.csproj", "OpenRPA.Office\OpenRPA.Office.csproj", "OpenRPA.Forms\OpenRPA.Forms.csproj",
+            "OpenRPA.IE\OpenRPA.IE.csproj", "OpenRPA.NM\OpenRPA.NM.csproj", "OpenRPA.Image\OpenRPA.Image.csproj",
+            "OpenRPA.Java\OpenRPA.Java.csproj", "OpenRPA.Script\OpenRPA.Script.csproj",
+            "OpenRPA.TerminalEmulator\OpenRPA.TerminalEmulator.csproj", "OpenRPA.Database\OpenRPA.Database.csproj",
+            "OpenRPA.MSSpeech\OpenRPA.MSSpeech.csproj", "OpenRPA.SAP\OpenRPA.SAP.csproj",
+            "OpenRPA.FileWatcher\OpenRPA.FileWatcher.csproj", "OpenRPA.AviRecorder\OpenRPA.AviRecorder.csproj",
+            "OpenRPA.Elis.Rossum\OpenRPA.Elis.Rossum.csproj", "OpenRPA.RDServicePlugin\OpenRPA.RDServicePlugin.csproj",
+            "OpenRPA.Storage.LiteDB\OpenRPA.Storage.LiteDB.csproj", "OpenRPA.WorkItems\OpenRPA.WorkItems.Activities.csproj"
+          )
+          $built = @(); $skipped = @()
+          foreach ($p in $plugins) {
+            $name = [IO.Path]::GetFileNameWithoutExtension($p)
+            $errors = Build $p
+            if ($errors) {
+              $skipped += $name
+              Write-Output ("::warning title=Plugin $name not built (left out)::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
+            } else { $built += $name }
           }
-          $msis = @($rel.assets | Where-Object { $_.name -like "*.msi" })
-          Write-Output ("::notice title=OpenRPA release::" + $rel.tag_name + " assets: " + (($rel.assets | ForEach-Object { "$($_.name) ($([math]::Round($_.size / 1MB)) MB)" }) -join ", "))
-          if ($msis.Count -eq 0) { Write-Output "::error title=No MSI in OpenRPA $($rel.tag_name)::see the notice for its assets"; exit 1 }
-          # Plain OpenRPA.msi; the OpenRPA.py.3.x.msi variants also bundle Python.
-          $asset = $msis | Where-Object { $_.name -eq "OpenRPA.msi" } | Select-Object -First 1
-          if (-not $asset) { $asset = $msis | Where-Object { $_.name -notmatch '\.py\.' } | Select-Object -First 1 }
-          if (-not $asset) { $asset = $msis | Select-Object -First 1 }
-          New-Item -ItemType Directory -Force out | Out-Null
-          Invoke-WebRequest -UseBasicParsing -Headers @{ "User-Agent" = "openrpa-platform-ci" } -Uri $asset.browser_download_url -OutFile out\OpenRPA.msi
-          $hash = (Get-FileHash out\OpenRPA.msi -Algorithm SHA256).Hash
-          $wi = New-Object -ComObject WindowsInstaller.Installer
-          $db = $wi.GetType().InvokeMember("OpenDatabase", "InvokeMethod", $null, $wi, @((Resolve-Path out\OpenRPA.msi).Path, 0))
-          $props = @{}
-          foreach ($name in @("ProductName", "ProductVersion", "ProductCode", "ALLUSERS", "MSIINSTALLPERUSER")) {
-            $view = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='$name'"))
-            [void]$view.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view, $null)
-            $rec = $view.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view, $null)
-            $props[$name] = if ($rec) { $rec.GetType().InvokeMember("StringData", "GetProperty", $null, $rec, @(1)) } else { "(not set)" }
-          }
-          Write-Output ("::notice title=OpenRPA MSI::" + $asset.name + " sha256 " + $hash + " | " + (($props.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join " "))
+          if (-not (Test-Path "$out\OpenRPA.exe")) { Write-Output "::error title=OpenRPA.exe missing::not found in out\app"; exit 1 }
+          $files = Get-ChildItem $out -Recurse -File
+          Write-Output ("::notice title=OpenRPA build::OpenRPA.exe " + (Get-Item "$out\OpenRPA.exe").VersionInfo.ProductVersion + ", " + $files.Count + " files, " + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB) + " MB. Plugins: " + ($built -join ", ") + $(if ($skipped) { ". Left out: " + ($skipped -join ", ") } else { "" }))
 
       - name: Build OpenRPA-Platform.msi and OpenRPA-Platform-Setup.exe (WiX 5)
         shell: pwsh
@@ -114,6 +126,9 @@ jobs:
             $errors = Get-Content $log | Where-Object { $_ -match 'error' } | Select-Object -Unique -First 40
             if ($errors) { Write-Output ("::error title=${title}::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')) }
           }
+          # OpenRPA itself (our build). Validation (ICE) is skipped: harvested per-user files use file key paths.
+          wix build tools\platform-msi\OpenRPA.App.wxs -arch x86 -sval -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -d "AppDir=$env:GITHUB_WORKSPACE\out\app" -o out\OpenRPA.msi 2>&1 | Tee-Object -FilePath wixapp.log
+          if ($LASTEXITCODE -ne 0) { Fail-With "OpenRPA.msi build errors" wixapp.log; Write-Output ("::error title=OpenRPA.msi build log tail::" + ((Get-Content wixapp.log | Select-Object -Last 20) -join '%0A')); exit 1 }
           wix build tools\platform-msi\OpenRPA.Platform.wxs -arch x86 -ext WixToolset.UI.wixext -d "Version=$env:VERSION" -d "RepoRoot=$env:GITHUB_WORKSPACE" -o out\OpenRPA-Platform.msi 2>&1 | Tee-Object -FilePath wix.log
           if ($LASTEXITCODE -ne 0) { Fail-With "MSI build errors" wix.log; Write-Output ("::error title=MSI build log tail::" + ((Get-Content wix.log | Select-Object -Last 20) -join '%0A')); exit 1 }
           # Some extension packages are not found by name; pass the DLL path instead.
@@ -248,7 +263,7 @@ jobs:
           whatsnew="${COMMIT_MSG%%$'\n'*}"; [ -n "$whatsnew" ] || whatsnew="Manual build"
           notes=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s' \
             "What's new: $whatsnew" \
-            "**User PC:** download \`OpenRPA-Platform-Setup.exe\` and run it. It installs OpenRPA ${OPENRPA_VERSION} and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check." \
+            "**User PC:** download \`OpenRPA-Platform-Setup.exe\` and run it. It installs OpenRPA ${OPENRPA_VERSION} built from this repository (tray menu with Exit; the window always comes back) and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check." \
             "**IT (GPO/SCCM):** \`OpenRPA-Platform-Deploy.zip\` holds \`1-OpenRPA.msi\` and \`2-OpenRPA-Platform.msi\` (install in that order) and \`install.cmd\`. Example: \`install.cmd /qn SERVERURL=wss://rpa.company.local/\`." \
             "**Activity developers:** \`OpenRPA.ActivitySDK.zip\` builds activity packages (.cs only, no Visual Studio) into .nupkg; \`Company.Activities.Http.*.nupkg\` is the sample, built on Linux." \
             "\`OpenRPA.UIKit.zip\` is downloaded by the launcher for automatic plugin updates; you do not need it." \
