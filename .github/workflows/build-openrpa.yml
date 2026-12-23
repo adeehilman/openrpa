@@ -5,7 +5,7 @@ name: Build OpenRPA
 
 on:
   push:
-    branches: ['rebuild-openrpa', 'claude/**']
+    branches: ['master', 'main', 'rebuild-openrpa', 'claude/**']
     paths-ignore: ['docs/**', '**/*.md', 'OpenRPA.OutlookDesktop/**']
   workflow_dispatch:
 
