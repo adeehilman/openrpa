@@ -171,7 +171,7 @@ jobs:
           # uikit-v1.0.28: the last Setup with the official OpenRPA MSI. Users upgrade from Setups like it.
           $headers = @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN"; "Accept" = "application/octet-stream" }
           $rel = Invoke-RestMethod -Headers @{ "User-Agent" = "openrpa-platform-ci"; "Authorization" = "Bearer $env:GH_TOKEN" } -Uri "https://api.github.com/repos/${{ github.repository }}/releases/tags/uikit-v1.0.28"
-          $asset = $rel.assets | Where-Object { $_.name -eq "OpenRPA-Platform-Setup.exe" } | Select-Object -First 1
+          $asset = $rel.assets | Where-Object { $_.name -like "OpenRPA-Platform-Setup*.exe" } | Select-Object -First 1
           Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri $asset.url -OutFile out\Previous-Setup.exe
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Test-Bundle.ps1 -Setup out\OpenRPA-Platform-Setup.exe -PreviousSetup out\Previous-Setup.exe 2>&1 | Tee-Object -FilePath bundletest.log
           $code = $LASTEXITCODE
@@ -188,11 +188,11 @@ jobs:
           (Get-Item $dll).VersionInfo | Format-List FileVersion, ProductVersion
           # Used by the launcher and the scheduled task for automatic plugin updates. Keep the name.
           Compress-Archive -Path $dll -DestinationPath release\OpenRPA.UIKit.zip
-          Copy-Item out\OpenRPA-Platform-Setup.exe release\OpenRPA-Platform-Setup.exe
+          Copy-Item out\OpenRPA-Platform-Setup.exe "release\OpenRPA-Platform-Setup-$env:VERSION.exe"
           Copy-Item out\OpenRPA.msi deploy\1-OpenRPA.msi
           Copy-Item out\OpenRPA-Platform.msi deploy\2-OpenRPA-Platform.msi
           Copy-Item tools\platform-msi\install.cmd, tools\platform-msi\README.md deploy\
-          Compress-Archive -Path deploy\* -DestinationPath release\OpenRPA-Platform-Deploy.zip
+          Compress-Archive -Path deploy\* -DestinationPath "release\OpenRPA-Platform-Deploy-$env:VERSION.zip"
           # Activity SDK: OpenRPA reference DLLs + template + build script, for building activity packages on Linux.
           New-Item -ItemType Directory -Force sdk\lib | Out-Null
           Get-ChildItem out\OpenRPA.UIKit\*.dll | Where-Object { $_.Name -match '^(OpenRPA\.|FlaUI|Newtonsoft\.Json|NLog|Interop\.)' } | Copy-Item -Destination sdk\lib
@@ -281,8 +281,8 @@ jobs:
           whatsnew="${COMMIT_MSG%%$'\n'*}"; [ -n "$whatsnew" ] || whatsnew="Manual build"
           notes=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s' \
             "What's new: $whatsnew" \
-            "**User PC:** download \`OpenRPA-Platform-Setup.exe\` and run it. It installs OpenRPA ${OPENRPA_VERSION} built from this repository (tray menu with Exit; the window always comes back) and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check." \
-            "**IT (GPO/SCCM):** \`OpenRPA-Platform-Deploy.zip\` holds \`1-OpenRPA.msi\` and \`2-OpenRPA-Platform.msi\` (install in that order) and \`install.cmd\`. Example: \`install.cmd /qn SERVERURL=wss://rpa.company.local/\`." \
+            "**User PC:** download \`OpenRPA-Platform-Setup-${VERSION}.exe\` and run it. It installs OpenRPA ${OPENRPA_VERSION} built from this repository (tray menu with Exit; the window always comes back) and OpenRPA Platform (no admin), with Desktop shortcuts OpenRPA Robot and OpenRPA Designer and an automatic update check." \
+            "**IT (GPO/SCCM):** \`OpenRPA-Platform-Deploy-${VERSION}.zip\` holds \`1-OpenRPA.msi\` and \`2-OpenRPA-Platform.msi\` (install in that order) and \`install.cmd\`. Example: \`install.cmd /qn SERVERURL=wss://rpa.company.local/\`." \
             "**Activity developers:** \`OpenRPA.ActivitySDK.zip\` builds activity packages (.cs only, no Visual Studio) into .nupkg; \`Company.Activities.Http.*.nupkg\` is the sample, built on Linux." \
             "\`OpenRPA.UIKit.zip\` is downloaded by the launcher for automatic plugin updates; you do not need it." \
             "Built from commit ${GITHUB_SHA} on ${GITHUB_REF_NAME}.")

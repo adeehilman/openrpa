@@ -16,9 +16,9 @@ Yang dipasang:
 
 ## Pemasangan
 
-**PC user (sekali klik):** jalankan `OpenRPA-Platform-Setup.exe` dari GitHub Release. Setup ini memasang OpenRPA **hasil build dari repo ini** (`OpenRPA.msi`: OpenRPA + plugin, per-user ke `%LOCALAPPDATA%\Programs\OpenRPA`, dengan perbaikan tray: klik kanan → Exit, jendela selalu muncul lagi) lalu OpenRPA Platform, menampilkan versi dan lisensi, dan di akhir ada tombol **Launch** untuk membuka OpenRPA Robot.
+**PC user (sekali klik):** jalankan `OpenRPA-Platform-Setup-<versi>.exe` (misalnya `OpenRPA-Platform-Setup-1.0.36.exe`) dari GitHub Release. Setup ini memasang OpenRPA **hasil build dari repo ini** (`OpenRPA.msi`: OpenRPA + plugin, per-user ke `%LOCALAPPDATA%\Programs\OpenRPA`, dengan perbaikan tray: klik kanan → Exit, jendela selalu muncul lagi) lalu OpenRPA Platform, menampilkan versi dan lisensi, dan di akhir ada tombol **Launch** untuk membuka OpenRPA Robot.
 
-**IT:** `OpenRPA-Platform-Deploy.zip` berisi `1-OpenRPA.msi`, `2-OpenRPA-Platform.msi`, dan `install.cmd`. Pasang dengan urutan itu, atau jalankan `install.cmd /qn SERVERURL=...`.
+**IT:** `OpenRPA-Platform-Deploy-<versi>.zip` berisi `1-OpenRPA.msi`, `2-OpenRPA-Platform.msi`, dan `install.cmd`. Pasang dengan urutan itu, atau jalankan `install.cmd /qn SERVERURL=...`.
 
 `OpenRPA-Platform.msi` saja (tanpa OpenRPA) hanya untuk PC yang sudah punya OpenRPA.
 

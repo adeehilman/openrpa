@@ -23,7 +23,7 @@ Semua pekerjaan ada di branch **`master`**. Branch lain (`claude/relaxed-lamport
 | Build OpenRPA app | push | artifact `OpenRPA-portable` (zip untuk dicoba langsung) |
 | Build OpenRPA.OutlookDesktop | push ke `OpenRPA.OutlookDesktop/` | paket `.nupkg` |
 
-User cukup memasang `OpenRPA-Platform-Setup.exe` dari Release terbaru.
+User cukup memasang `OpenRPA-Platform-Setup-<versi>.exe` dari Release terbaru (nomor versi ada di nama file, sama dengan tag rilis `uikit-v<versi>`).
 
 ## Rencana
 
