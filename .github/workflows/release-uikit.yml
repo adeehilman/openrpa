@@ -68,10 +68,10 @@ jobs:
           # (tray menu with Exit, window always comes back). Packed into out\OpenRPA.msi in the next step.
           $out = Join-Path $env:GITHUB_WORKSPACE "out\app\"
           $sha = "${{ github.sha }}".Substring(0, 7)
-          function Build([string]$proj) {
+          function Build([string]$proj, [string]$dir = $out) {
             $log = "build-" + [IO.Path]::GetFileNameWithoutExtension($proj) + ".log"
             msbuild $proj /restore /m /v:minimal /p:Configuration=Release /p:Platform=AnyCPU `
-              /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$out" "/p:InformationalVersion=$env:OPENRPA_VERSION+platform.$env:VERSION.$sha" 2>&1 | Out-File $log
+              /p:AppendTargetFrameworkToOutputPath=false "/p:OutputPath=$dir" "/p:InformationalVersion=$env:OPENRPA_VERSION+platform.$env:VERSION.$sha" 2>&1 | Out-File $log
             $code = $LASTEXITCODE
             if ($code -ne 0) {
               $errors = Get-Content $log | Where-Object { $_ -match ': error ' } | ForEach-Object { ($_ -replace [regex]::Escape($env:GITHUB_WORKSPACE + '\'), '').Trim() } | Select-Object -Unique -First 30
@@ -97,15 +97,22 @@ jobs:
             "OpenRPA.Elis.Rossum\OpenRPA.Elis.Rossum.csproj", "OpenRPA.RDServicePlugin\OpenRPA.RDServicePlugin.csproj",
             "OpenRPA.Storage.LiteDB\OpenRPA.Storage.LiteDB.csproj"
           )
-          $built = @(); $skipped = @()
+          # Each plugin builds into its own folder; Merge-AppFolder.ps1 then copies them into the app folder
+          # keeping the highest version of shared DLLs (e.g. System.Memory) and writes OpenRPA.exe.config's
+          # binding redirects for what is actually shipped. Building all into one folder let the last plugin
+          # overwrite shared DLLs, and the designer failed with a FileLoadException.
+          $built = @(); $skipped = @(); $pluginDirs = @()
           foreach ($p in $plugins) {
             $name = [IO.Path]::GetFileNameWithoutExtension($p)
-            $errors = Build $p
+            $dir = Join-Path $env:GITHUB_WORKSPACE "out\plugins\$name"
+            $errors = Build $p $dir
             if ($errors) {
               $skipped += $name
               Write-Output ("::warning title=Plugin $name not built (left out)::" + (($errors -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
-            } else { $built += $name }
+            } else { $built += $name; $pluginDirs += $dir }
           }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\platform-msi\Merge-AppFolder.ps1 -AppDir ($out.TrimEnd('\')) -PluginDir ($pluginDirs -join ';') 2>&1 | Tee-Object -FilePath merge.log
+          if ($LASTEXITCODE -ne 0) { Write-Output ("::error title=Merge plugins::" + ((Get-Content merge.log | Select-Object -Last 15) -join '%0A')); exit 1 }
           if (-not (Test-Path "$out\OpenRPA.exe")) { Write-Output "::error title=OpenRPA.exe missing::not found in out\app"; exit 1 }
           $files = Get-ChildItem $out -Recurse -File
           Write-Output ("::notice title=OpenRPA build::OpenRPA.exe " + (Get-Item "$out\OpenRPA.exe").VersionInfo.ProductVersion + ", " + $files.Count + " files, " + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB) + " MB. Plugins: " + ($built -join ", ") + $(if ($skipped) { ". Left out: " + ($skipped -join ", ") } else { "" }))
