@@ -1369,6 +1369,103 @@
    "source": "OpenRPA.OpenFlowDB/Activities/UpdateFromDataTable.cs"
   }
  },
+ "OpenRPA.OutlookDesktop.Activities|OpenRPA.OutlookDesktop": {
+  "DeleteOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Message"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/DeleteOutlookMailMessage.cs"
+  },
+  "GetOutlookMailMessages": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Filter",
+    "Folder",
+    "MaxResults",
+    "Messages",
+    "UnreadOnly"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/GetOutlookMailMessages.cs"
+  },
+  "MarkOutlookMailAsReadUnread": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "MarkAsRead",
+    "Message"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/MarkOutlookMailAsReadUnread.cs"
+  },
+  "MoveOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "Message",
+    "MovedMessage",
+    "TargetFolder"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/MoveOutlookMailMessage.cs"
+  },
+  "ReplyToOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Attachments",
+    "Body",
+    "DisplayName",
+    "IsBodyHtml",
+    "Message",
+    "ReplyAll"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/ReplyToOutlookMailMessage.cs"
+  },
+  "SaveOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "FilePath",
+    "Filename",
+    "Folder",
+    "Message"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/SaveOutlookMailMessage.cs"
+  },
+  "SendOutlookMailMessage": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Account",
+    "Attachments",
+    "BCC",
+    "Body",
+    "CC",
+    "DisplayName",
+    "IsBodyHtml",
+    "Subject",
+    "To"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/SendOutlookMailMessage.cs"
+  },
+  "SetOutlookMailCategories": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "Append",
+    "Categories",
+    "DisplayName",
+    "Message"
+   ],
+   "source": "OpenRPA.OutlookDesktop/Activities/SetOutlookMailCategories.cs"
+  }
+ },
  "OpenRPA.SAP|OpenRPA.SAP": {
   "ExecuteTransaction": {
    "content_property": null,
@@ -1676,13 +1773,29 @@
    ],
    "source": "OpenRPA.UIKit/Activities/SapActivities.cs"
   },
+  "SAPCheckLoggedIn": {
+   "content_property": null,
+   "generic": false,
+   "properties": [
+    "DisplayName",
+    "FoundSessionId",
+    "LoggedIn",
+    "LoggedInClient",
+    "LoggedInUser",
+    "SessionId",
+    "User"
+   ],
+   "source": "OpenRPA.UIKit/Activities/SapActivities.cs"
+  },
   "SAPLogin": {
    "content_property": null,
    "generic": false,
    "properties": [
+    "AlreadyLoggedIn",
     "Client",
     "CloseInfoPopups",
     "DisplayName",
+    "IfAlreadyLoggedIn",
     "Language",
     "MultipleLogon",
     "Password",

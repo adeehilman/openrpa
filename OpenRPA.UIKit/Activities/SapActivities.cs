@@ -159,6 +159,7 @@ namespace OpenRPA.UIKit.Sap
         {
             DisplayName = "SAP Login";
             MultipleLogon = "Continue";
+            IfAlreadyLoggedIn = "Skip";
             CloseInfoPopups = true;
             Timeout = new InArgument<TimeSpan>(TimeSpan.FromSeconds(60));
         }
@@ -195,6 +196,16 @@ namespace OpenRPA.UIKit.Sap
         public string MultipleLogon { get; set; }
 
         [Category("Options")]
+        [DisplayName("If already logged in")]
+        [Description("When the session is already logged in: Skip (default; continue without error, but fail if it is another user or client) or Fail.")]
+        public string IfAlreadyLoggedIn { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Already logged in")]
+        [Description("True when the session was already logged in and the login was skipped.")]
+        public OutArgument<bool> AlreadyLoggedIn { get; set; }
+
+        [Category("Options")]
         [DisplayName("Close info popups")]
         [Description("Press Enter on information popups after login (e.g. copyright, system messages).")]
         public bool CloseInfoPopups { get; set; }
@@ -207,8 +218,24 @@ namespace OpenRPA.UIKit.Sap
             var timeout = Timeout == null ? TimeSpan.FromSeconds(60) : Timeout.Get(context);
             dynamic engine = SapGui.GetEngine(TimeSpan.FromSeconds(5));
             dynamic session = SapGui.SessionFor(engine, SessionId == null ? null : SessionId.Get(context), UIKitAppScope.From(context), true);
-            if (SapGui.Program(session) != "SAPMSYST")
-                throw new InvalidOperationException("SAP Login: session " + (string)session.Id + " is not on the login screen (program " + SapGui.Program(session) + "). Already logged in?");
+            if (AlreadyLoggedIn != null) AlreadyLoggedIn.Set(context, false);
+            if (SapGui.IsLoggedIn(session))
+            {
+                var currentUser = SapGui.User(session);
+                var currentClient = SapGui.Client(session);
+                var where = "session " + (string)session.Id + " (user " + currentUser + ", client " + currentClient + ", transaction " + SapGui.Transaction(session) + ")";
+                if (string.Equals((IfAlreadyLoggedIn ?? "Skip").Trim(), "Fail", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("SAP Login: already logged in, " + where + " (If already logged in = Fail)");
+                var wantedUser = (User == null ? null : User.Get(context)) ?? "";
+                var wantedClient = (Client == null ? null : Client.Get(context)) ?? "";
+                if (wantedUser.Trim().Length > 0 && currentUser.Length > 0 && !string.Equals(wantedUser.Trim(), currentUser, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("SAP Login: " + where + " is logged in as another user than " + wantedUser.Trim() + ". Log off that session or use another one.");
+                if (wantedClient.Trim().Length > 0 && currentClient.Length > 0 && wantedClient.Trim() != currentClient)
+                    throw new InvalidOperationException("SAP Login: " + where + " is logged in to another client than " + wantedClient.Trim() + ". Log off that session or use another one.");
+                if (AlreadyLoggedIn != null) AlreadyLoggedIn.Set(context, true);
+                Log.Information("SAP Login: already logged in, skipped: " + where);
+                return;
+            }
 
             var password = SapGui.Plain(SecurePassword == null ? null : SecurePassword.Get(context));
             if (string.IsNullOrEmpty(password)) password = Password == null ? null : Password.Get(context);
@@ -259,6 +286,95 @@ namespace OpenRPA.UIKit.Sap
             if (SapGui.Program(session) == "SAPMSYST" || type == "E" || type == "A")
                 throw new InvalidOperationException("SAP Login failed" + (string.IsNullOrEmpty(text) ? "" : ": SAP says: " + text));
             Log.Information("SAP Login: logged in (" + SapGui.Transaction(session) + ")");
+        }
+    }
+
+    /// <summary>
+    /// Checks, without failing, whether SAP is open and a session is logged in. Use it in an If before
+    /// SAP Logon / SAP Login. Never throws when SAP Logon is not running or no session is open.
+    /// </summary>
+    [DisplayName("SAP Check Logged In")]
+    [Description("Is a SAP session logged in? Outputs True/False, the user, client and session id. Never fails when SAP is closed.")]
+    [Designer(typeof(Designers.AutoDesigner), typeof(System.ComponentModel.Design.IDesigner))]
+    public class SAPCheckLoggedIn : NativeActivity
+    {
+        public SAPCheckLoggedIn()
+        {
+            DisplayName = "SAP Check Logged In";
+        }
+
+        [Category("Input")]
+        [DisplayName("Session id")]
+        [Description("Empty = the session of the enclosing SAP Logon / Use Application, else any logged-in session.")]
+        public InArgument<string> SessionId { get; set; }
+
+        [Category("Input")]
+        [Description("Optional: only count it as logged in when this user is logged in.")]
+        public InArgument<string> User { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Logged in")]
+        public OutArgument<bool> LoggedIn { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Logged-in user")]
+        public OutArgument<string> LoggedInUser { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Logged-in client")]
+        public OutArgument<string> LoggedInClient { get; set; }
+
+        [Category("Output")]
+        [DisplayName("Found session id")]
+        [Description("Id of the logged-in session, for SAP Call Transaction's Session id.")]
+        public OutArgument<string> FoundSessionId { get; set; }
+
+        protected override void Execute(NativeActivityContext context)
+        {
+            bool loggedIn = false; string user = "", client = "", id = "";
+            var wantedUser = ((User == null ? null : User.Get(context)) ?? "").Trim();
+            var sessionId = SessionId == null ? null : SessionId.Get(context);
+            try
+            {
+                dynamic engine = SapGui.TryGetEngine();
+                if (engine != null)
+                {
+                    var candidates = new System.Collections.Generic.List<object>();
+                    var scope = UIKitAppScope.From(context);
+                    if (!string.IsNullOrWhiteSpace(sessionId) || (scope != null && (!string.IsNullOrWhiteSpace(scope.SapSessionId) || scope.Hwnd != 0)))
+                    {
+                        try { candidates.Add(SapGui.SessionFor(engine, sessionId, scope)); } catch (Exception) { }
+                    }
+                    else
+                    {
+                        int connections = SapGui.Count(engine.Connections);
+                        for (int c = 0; c < connections; c++)
+                        {
+                            dynamic conn = engine.Connections.ElementAt(c);
+                            int sessions = SapGui.Count(conn.Children);
+                            for (int s = 0; s < sessions; s++) candidates.Add(conn.Children.ElementAt(s));
+                        }
+                    }
+                    foreach (dynamic session in candidates)
+                    {
+                        if (!SapGui.IsLoggedIn(session)) continue;
+                        var u = SapGui.User(session);
+                        if (wantedUser.Length > 0 && !string.Equals(wantedUser, u, StringComparison.OrdinalIgnoreCase)) continue;
+                        loggedIn = true; user = u; client = SapGui.Client(session);
+                        try { id = (string)session.Id; } catch (Exception) { }
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("SAP Check Logged In: " + ex.Message);
+            }
+            if (LoggedIn != null) LoggedIn.Set(context, loggedIn);
+            if (LoggedInUser != null) LoggedInUser.Set(context, user);
+            if (LoggedInClient != null) LoggedInClient.Set(context, client);
+            if (FoundSessionId != null) FoundSessionId.Set(context, id);
+            Log.Information("SAP Check Logged In: " + (loggedIn ? "yes, " + user + " client " + client + " " + id : "no"));
         }
     }
 

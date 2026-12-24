@@ -14,7 +14,8 @@ Plugin OpenRPA yang meniru cara kerja **modern UI automation** di UiPath, supaya
 | **Extract Table Data** | Extract Table Data | Indicate tabel/grid/list di aplikasi desktop → DataTable. Tombol **Preview data** menampilkan 50 baris pertama. (Web: OpenRPA.NM Get Table) |
 | **Keyboard Shortcuts** | Keyboard Shortcuts | Mengirim `Ctrl+S`, `Alt+F4`, `F5`, atau notasi UiPath `[d(ctrl)][k(s)][u(ctrl)]`. Ada tombol **Record** |
 | **SAP Logon** | SAP Logon | Scope: membuka SAP Logon dari path-nya, membuka koneksi berdasarkan nama, lalu activity di **Do** bekerja di jendela SAP itu |
-| **SAP Login** | SAP Login | Mengisi client, user, password (SecureString dari Get Credentials), bahasa; menangani popup multiple logon; gagal dengan pesan SAP bila login ditolak |
+| **SAP Login** | SAP Login | Mengisi client, user, password (SecureString dari Get Credentials), bahasa; menangani popup multiple logon; gagal dengan pesan SAP bila login ditolak. Kalau sesi **sudah login**, dilewati tanpa error (opsi *If already logged in* = Skip/Fail; output *Already logged in*); tetap gagal bila yang login user atau client lain |
+| **SAP Check Logged In** | (Check App State untuk SAP) | Cek tanpa error apakah ada sesi SAP yang sudah login: output *Logged in* (True/False), user, client, session id. Aman walau SAP Logon belum dibuka; cocok dipakai di If |
 | **SAP Get Table** | Get Table / Extract (SAP) | Grid ALV (GridView) atau table control SAP → DataTable, scroll otomatis supaya semua baris terbaca. Isi `Table id` dari SAP Script Recording |
 | **SAP Call Transaction** | Call Transaction | Menjalankan T-code (seperti `/nVA01`), gagal bila SAP memberi pesan error |
 | **Get Outlook Mail Messages** | Get Outlook Mail Messages | Email dari folder Outlook desktop: hanya belum dibaca, subjek/pengirim mengandung, sejak tanggal, hanya yang berlampiran, maksimal N, tandai dibaca. Output `List(Of OutlookMail)` untuk For Each |

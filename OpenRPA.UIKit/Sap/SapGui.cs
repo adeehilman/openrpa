@@ -141,6 +141,24 @@ namespace OpenRPA.UIKit.Sap
             try { return (string)session.Info.Transaction; } catch (Exception) { return ""; }
         }
 
+        /// <summary>The logged-in user of a session ("" on the login screen or when unknown).</summary>
+        public static string User(dynamic session)
+        {
+            try { return ((string)session.Info.User ?? "").Trim(); } catch (Exception) { return ""; }
+        }
+
+        public static string Client(dynamic session)
+        {
+            try { return ((string)session.Info.Client ?? "").Trim(); } catch (Exception) { return ""; }
+        }
+
+        /// <summary>True when the session is past the login screen (program SAPMSYST).</summary>
+        public static bool IsLoggedIn(dynamic session)
+        {
+            var program = Program(session);
+            return !string.IsNullOrEmpty(program) && program != "SAPMSYST";
+        }
+
         public static void WaitWhileBusy(dynamic session, TimeSpan timeout)
         {
             var sw = Stopwatch.StartNew();
