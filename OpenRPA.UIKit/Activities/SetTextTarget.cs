@@ -10,14 +10,16 @@ namespace OpenRPA.UIKit
     /// <summary>
     /// Set Text with UiPath-style targeting: one activity that finds its own target with
     /// Strict, then Fuzzy, then Anchor, and writes the text into it.
-    /// Paste the selector that OpenRPA's Windows recorder or Get Element produced into Selector.
+    /// Indicate the field in the activity; inside Use Application/Browser it is searched in that window.
     /// </summary>
     [DisplayName("Set Text (Target)")]
     [Description("Writes text into a field found with Strict, Fuzzy or Anchor targeting, like UiPath's Set Text.")]
-    public class SetTextTarget : CodeActivity
+    [Designer(typeof(Designers.SetTextDesigner), typeof(System.ComponentModel.Design.IDesigner))]
+    public class SetTextTarget : NativeActivity // not CodeActivity: only this context can read the enclosing scope
     {
         public SetTextTarget()
         {
+            DisplayName = "Set Text";
             UseStrict = true;
             UseFuzzy = true;
             UseAnchor = false;
@@ -35,8 +37,11 @@ namespace OpenRPA.UIKit
 
         [RequiredArgument]
         [Category("Target")]
-        [Description("OpenRPA Windows selector (JSON) from the recorder or Get Element. Item 1 is the window, the last item is the field.")]
+        [Description("Windows selector (JSON) of the field. Set it with 'Indicate target on screen' in the activity.")]
         public InArgument<string> Selector { get; set; }
+
+        [Browsable(false)]
+        public string Image { get; set; }
 
         [Category("Target")]
         [Description("How long to keep trying all targeting methods.")]
@@ -94,7 +99,7 @@ namespace OpenRPA.UIKit
         [Category("Output")]
         public OutArgument<IElement> Element { get; set; }
 
-        protected override void Execute(CodeActivityContext context)
+        protected override void Execute(NativeActivityContext context)
         {
             var text = Text.Get(context) ?? "";
             var selector = Selector.Get(context);
@@ -102,13 +107,24 @@ namespace OpenRPA.UIKit
             var timeout = Timeout == null ? TimeSpan.FromSeconds(10) : Timeout.Get(context);
             var anchorText = AnchorText == null ? null : AnchorText.Get(context);
 
-            var result = TargetResolver.Resolve(selector, UseStrict, UseFuzzy, FuzzyThreshold, UseAnchor, anchorText, AnchorDirection, timeout);
+            var result = new TargetSettings
+            {
+                Selector = selector,
+                Timeout = timeout,
+                UseStrict = UseStrict,
+                UseFuzzy = UseFuzzy,
+                FuzzyThreshold = FuzzyThreshold,
+                UseAnchor = UseAnchor,
+                AnchorText = anchorText,
+                AnchorDirection = AnchorDirection,
+            }.Find(UIKitAppScope.From(context));
             if (result == null)
                 throw new ElementNotFoundException("Set Text (Target): no element found with the enabled targeting methods within " + timeout);
 
             var element = new UIElement(result.Element);
             if (string.Equals(InputMode, "Type", StringComparison.OrdinalIgnoreCase))
             {
+                UIKitHelpers.BringToFront(result.Element);
                 result.Element.Focus();
                 if (EmptyField)
                 {

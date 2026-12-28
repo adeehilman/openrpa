@@ -35,6 +35,7 @@
     <None Remove="Designers\TargetPanel.xaml" />
     <None Remove="Designers\TargetDesigner.xaml" />
     <None Remove="Designers\TypeIntoDesigner.xaml" />
+    <None Remove="Designers\SetTextDesigner.xaml" />
     <None Remove="Designers\GetTextDesigner.xaml" />
     <None Remove="Designers\KeyboardShortcutDesigner.xaml" />
     <None Remove="Designers\UseApplicationDesigner.xaml" />
@@ -49,6 +50,9 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Designers\TargetDesigner.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Designers\SetTextDesigner.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Designers\TypeIntoDesigner.xaml">

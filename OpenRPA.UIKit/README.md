@@ -24,7 +24,7 @@ Plugin OpenRPA yang meniru cara kerja **modern UI automation** di UiPath, supaya
 | **Mark Email As Read** | Mark As Read | Tandai dibaca / belum dibaca |
 | **Send Outlook Mail Message** | Send Outlook Mail Message | Kirim email (To/Cc/Bcc, HTML, lampiran, akun pengirim) atau simpan sebagai draft |
 | **Reply To Outlook Mail Message** | Reply To | Balas / balas semua, dengan lampiran |
-| **Set Text (Target)** | Set Text | Activity lama, tetap ada untuk workflow yang sudah memakainya |
+| **Set Text (Target)** | Set Text | Indicate field, lalu tulis nilainya langsung (tanpa keyboard) atau diketik. Tidak mengenal kode tombol `[k(enter)]`; untuk itu pakai Type Into |
 | **Message Box**, **UIKit Version** | Message Box | Utilitas |
 
 ## Cara pakai (mirip UiPath)
