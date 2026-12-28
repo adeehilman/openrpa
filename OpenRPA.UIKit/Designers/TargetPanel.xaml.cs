@@ -133,7 +133,8 @@ namespace OpenRPA.UIKit.Designers
 
         private void Indicate_Click(object sender, RoutedEventArgs e)
         {
-            Indicator.Indicate(WindowMode, Apply);
+            if (WindowMode) Indicator.Indicate(true, Apply);
+            else Indicator.IndicateInScope(DesignScope.Find(ModelItem), Apply);
         }
 
         private void Explorer_Click(object sender, RoutedEventArgs e)
@@ -162,6 +163,8 @@ namespace OpenRPA.UIKit.Designers
                 if (ModelItem.Properties["FuzzyThreshold"] != null) threshold = (double)ModelItem.Properties["FuzzyThreshold"].ComputedValue;
             }
             catch (Exception) { }
+            // Search where the activity will search when it runs: in the enclosing application's window.
+            var scope = windowMode ? null : DesignScope.Find(ModelItem);
             Summary.Text = "Searching...";
             Task.Run(() =>
             {
@@ -176,7 +179,8 @@ namespace OpenRPA.UIKit.Designers
                     }
                     else
                     {
-                        var found = TargetResolver.Resolve(selector, strict, fuzzy, threshold, false, null, null, TimeSpan.FromSeconds(3));
+                        var window = scope != null && scope.IsIndicated ? scope.FindWindow(TimeSpan.Zero) : null;
+                        var found = TargetResolver.Resolve(selector, strict, fuzzy, threshold, false, null, null, TimeSpan.FromSeconds(3), window);
                         if (found != null)
                         {
                             new UIElement(found.Element).Highlight(false, System.Drawing.Color.Red, TimeSpan.FromSeconds(1));

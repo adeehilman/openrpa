@@ -119,14 +119,14 @@ namespace OpenRPA.UIKit
             return result;
         }
 
-        /// <summary>Is the element inside the given top-level window (same window handle or same process and inside its bounds)?</summary>
+        /// <summary>Is the element inside the given top-level window (or in a dialog, menu or dropdown that belongs to it)?</summary>
         private static bool InWindow(AutomationElement element, AutomationElement window)
         {
             try
             {
                 var top = UIKitHelpers.TopWindow(element);
                 long a = UIKitHelpers.Handle(top), b = UIKitHelpers.Handle(window);
-                if (a != 0 && b != 0) return a == b;
+                if (a != 0 && b != 0) return Win32Window.BelongsTo(a, b);
                 return element.Properties.ProcessId.ValueOrDefault == window.Properties.ProcessId.ValueOrDefault;
             }
             catch (Exception)

@@ -42,7 +42,7 @@ Use Application/Browser   [Indicate application → klik jendela SAP Logon/Chrom
 ```
 
 1. Tarik **Use Application/Browser** ke designer, klik **Indicate application**. OpenRPA bersembunyi; arahkan mouse ke aplikasi (jendelanya diberi kotak biru), lalu klik. Selector jendela, screenshot, dan path program terisi otomatis. **Esc** membatalkan.
-2. Tarik activity lain ke dalam kotak **Do**, lalu klik **Indicate target on screen** di masing-masing (kotak hijau, klik elemennya).
+2. Tarik activity lain ke dalam kotak **Do**, lalu klik **Indicate target on screen** di masing-masing (kotak hijau, klik elemennya). Jendela aplikasi dari Use Application/Browser (atau SAP Logon) otomatis dibawa ke depan, dan hanya elemen di aplikasi itu, termasuk dialog dan menunya, yang bisa dipilih. Klik di luar diabaikan (bunyi beep). Kalau aplikasinya belum terbuka, OpenRPA menawarkan membukanya. Klik saat indicate tidak diteruskan ke aplikasi, jadi tombolnya tidak ikut tertekan.
 3. **Selector...** membuka jendela selector OpenRPA (padanan UI Explorer) untuk mengedit selector. **Highlight** mencari target sekarang dan memberinya garis merah.
 
 ## Outlook (mirip UiPath)

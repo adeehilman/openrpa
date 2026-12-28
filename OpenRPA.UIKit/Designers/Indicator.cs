@@ -25,9 +25,59 @@ namespace OpenRPA.UIKit.Designers
     {
         private static bool busy;
 
+        /// <summary>
+        /// Indicate a target inside a Use Application/Browser or SAP Logon: its window comes to the
+        /// front (started first if the user agrees) and only elements of that application can be picked.
+        /// Without a scope the whole screen can be picked.
+        /// </summary>
+        public static async void IndicateInScope(DesignScope scope, Action<IndicateResult> done)
+        {
+            if (busy) return;
+            if (scope == null) { Indicate(false, done); return; }
+            var name = string.IsNullOrEmpty(scope.DisplayName) ? "Use Application/Browser" : scope.DisplayName;
+            if (!scope.IsIndicated)
+            {
+                System.Windows.MessageBox.Show("Click 'Indicate application' in '" + name + "' first. Then targets are picked inside that application.", "UIKit");
+                return;
+            }
+            long window = 0;
+            busy = true;
+            try
+            {
+                window = await Task.Run(() => UIKitHelpers.Handle(scope.FindWindow(TimeSpan.FromSeconds(2))));
+                if (window == 0 && scope.CanStart)
+                {
+                    var answer = System.Windows.MessageBox.Show("The application of '" + name + "' is not open. Open it now?\n\n" + scope.FilePath,
+                        "UIKit", System.Windows.MessageBoxButton.YesNo);
+                    if (answer != System.Windows.MessageBoxResult.Yes) return;
+                    window = await Task.Run(() =>
+                    {
+                        scope.Start();
+                        return UIKitHelpers.Handle(scope.FindWindow(TimeSpan.FromSeconds(30)));
+                    });
+                }
+                if (window == 0)
+                {
+                    System.Windows.MessageBox.Show("The window of '" + name + "' was not found. Open "
+                        + (scope.IsSap ? "the SAP connection" : "the application") + " and try again"
+                        + (scope.IsSap ? "." : ", or edit its selector if the window title has changed."), "UIKit");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("UIKit indicate: " + ex.ToString());
+                System.Windows.MessageBox.Show("Indicate failed: " + ex.Message, "UIKit");
+                return;
+            }
+            finally { busy = false; }
+            Indicate(false, done, window);
+        }
+
         /// <param name="windowMode">true: the picked element's top-level window is the result (Use Application/Browser).</param>
         /// <param name="done">Called on the UI thread with the result, or null when cancelled.</param>
-        public static void Indicate(bool windowMode, Action<IndicateResult> done)
+        /// <param name="appWindow">Handle of the only application window to pick in, 0 = anywhere.</param>
+        public static void Indicate(bool windowMode, Action<IndicateResult> done, long appWindow = 0)
         {
             if (busy) return;
             var plugin = Plugins.recordPlugins.FirstOrDefault(x => x.Name == "Windows");
@@ -54,6 +104,7 @@ namespace OpenRPA.UIKit.Designers
                 plugin.OnUserAction -= onAction;
                 plugin.OnMouseMove -= onMove;
                 OpenRPA.Input.InputDriver.Instance.onCancel -= onCancel;
+                OpenRPA.Input.InputDriver.Instance.CallNext = true;
                 try { plugin.Stop(); } catch (Exception) { }
                 if (overlay != null)
                 {
@@ -73,13 +124,18 @@ namespace OpenRPA.UIKit.Designers
                     if (!plugin.ParseMouseMoveAction(ref e)) return;
                     if (overlay == null || e.Element == null) return;
                     var rect = e.Element.Rectangle;
-                    if (windowMode)
-                    {
-                        var raw = e.Element.RawElement as AutomationElement;
-                        var top = UIKitHelpers.TopWindow(raw);
-                        if (top != null) rect = top.BoundingRectangle;
-                    }
                     var o = overlay;
+                    if (windowMode || appWindow != 0)
+                    {
+                        var top = Win32Window.TopLevelAt(e.X, e.Y);
+                        if (appWindow != 0 && !Win32Window.BelongsTo(top, appWindow))
+                        {
+                            // Outside the application: no outline, it cannot be picked.
+                            GenericTools.RunUI(o, () => { try { o.Visible = false; } catch (Exception) { } });
+                            return;
+                        }
+                        if (windowMode) rect = Win32Window.Bounds(top) ?? rect;
+                    }
                     GenericTools.RunUI(o, () => { try { o.Visible = true; o.Bounds = rect; } catch (Exception) { } });
                 }
                 catch (Exception) { }
@@ -88,6 +144,11 @@ namespace OpenRPA.UIKit.Designers
             onAction = (sender, e) =>
             {
                 e.ClickHandled = true;
+                if (appWindow != 0 && !Win32Window.BelongsTo(Win32Window.TopLevelAt(e.X, e.Y), appWindow))
+                {
+                    System.Media.SystemSounds.Beep.Play(); // outside the application: keep indicating
+                    return;
+                }
                 if (!cleanup()) return;
                 var selector = e.Selector == null ? null : e.Selector.ToString();
                 var element = e.Element;
@@ -133,7 +194,11 @@ namespace OpenRPA.UIKit.Designers
                 plugin.OnUserAction += onAction;
                 if (Config.local.record_overlay) plugin.OnMouseMove += onMove;
                 OpenRPA.Input.InputDriver.Instance.onCancel += onCancel;
+                // Before minimizing: only the foreground process may bring another window to the front.
+                if (appWindow != 0) Win32Window.Activate(appWindow);
                 GenericTools.Minimize();
+                // The picking click must not reach the application (it would press the button).
+                OpenRPA.Input.InputDriver.Instance.CallNext = false;
                 plugin.Start();
                 if (Config.local.record_overlay)
                 {

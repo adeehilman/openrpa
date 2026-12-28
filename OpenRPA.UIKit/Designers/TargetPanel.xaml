@@ -12,7 +12,7 @@
         <TextBlock x:Name="Summary" FontSize="10" Foreground="#FF5A6570" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
         <WrapPanel Margin="0,3,0,0">
             <Button x:Name="IndicateButton" Click="Indicate_Click" Padding="6,1" Margin="0,0,4,2" FontWeight="SemiBold"
-                    Content="Indicate target on screen" ToolTip="OpenRPA hides; click the element you want. Esc cancels." />
+                    Content="Indicate target on screen" ToolTip="OpenRPA hides; click the element you want. Inside Use Application/Browser or SAP Logon only that application can be picked. Esc cancels." />
             <Button Click="Explorer_Click" Padding="6,1" Margin="0,0,4,2" Content="Selector..."
                     ToolTip="Open the selector window (like UI Explorer) to edit the selector" />
             <Button Click="Highlight_Click" Padding="6,1" Margin="0,0,4,2" Content="Highlight"
