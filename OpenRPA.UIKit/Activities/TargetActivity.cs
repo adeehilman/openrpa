@@ -21,6 +21,8 @@ namespace OpenRPA.UIKit
         public ResolveResult Find(UIKitAppScope scope)
         {
             var selector = Selector;
+            var sapId = Sap.SapTarget.IdOf(selector);
+            if (sapId != null) return Sap.SapTarget.Resolve(sapId, Timeout, scope); // the scope knows the SAP session
             FlaUI.Core.AutomationElements.AutomationElement window = null;
             if (scope != null)
             {
@@ -149,7 +151,7 @@ namespace OpenRPA.UIKit
                     throw new ArgumentException(DisplayName + ": no target. Click 'Indicate target on screen' in the activity.");
                 }
                 Run(context, target, scope);
-                if (target != null) Element.Set(context, new UIElement(target.Element));
+                if (target != null) Element.Set(context, target.Ui);
                 UIKitHelpers.Delay(DelayAfter == null ? TimeSpan.Zero : DelayAfter.Get(context));
             }
             catch (Exception ex)

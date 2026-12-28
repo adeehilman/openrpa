@@ -41,6 +41,7 @@ namespace OpenRPA.UIKit.Designers
                 return;
             }
             long window = 0;
+            object sapSession = null;
             busy = true;
             try
             {
@@ -63,6 +64,9 @@ namespace OpenRPA.UIKit.Designers
                         + (scope.IsSap ? "." : ", or edit its selector if the window title has changed."), "UIKit");
                     return;
                 }
+                // Connect to SAP now: it may ask "a script is attaching", and once indicating clicks are held back.
+                if (Win32Window.IsSapSession(window))
+                    sapSession = await Task.Run(() => Sap.SapTarget.SessionOf(window));
             }
             catch (Exception ex)
             {
@@ -71,13 +75,14 @@ namespace OpenRPA.UIKit.Designers
                 return;
             }
             finally { busy = false; }
-            Indicate(false, done, window);
+            Indicate(false, done, window, sapSession);
         }
 
         /// <param name="windowMode">true: the picked element's top-level window is the result (Use Application/Browser).</param>
         /// <param name="done">Called on the UI thread with the result, or null when cancelled.</param>
         /// <param name="appWindow">Handle of the only application window to pick in, 0 = anywhere.</param>
-        public static void Indicate(bool windowMode, Action<IndicateResult> done, long appWindow = 0)
+        /// <param name="sapSession">Scripting session of appWindow when it is an SAP window and already known.</param>
+        public static void Indicate(bool windowMode, Action<IndicateResult> done, long appWindow = 0, object sapSession = null)
         {
             if (busy) return;
             var plugin = Plugins.recordPlugins.FirstOrDefault(x => x.Name == "Windows");
@@ -93,6 +98,25 @@ namespace OpenRPA.UIKit.Designers
             OpenRPA.Input.InputDriver.CancelEventHandler onCancel = null;
             bool finished = false;
             object gate = new object();
+            // SAP windows seen while indicating → their scripting session (null: not an SAP session window).
+            var sapSessions = new System.Collections.Concurrent.ConcurrentDictionary<long, object>();
+            if (sapSession != null) sapSessions[appWindow] = sapSession;
+            string sapProblem = null;
+            Func<long, int, int, Sap.SapElement> sapAt = (window, x, y) =>
+            {
+                if (windowMode || window == 0) return null;
+                var session = sapSessions.GetOrAdd(window, w =>
+                {
+                    if (Win32Window.ProcessName(w).IndexOf("sap", StringComparison.OrdinalIgnoreCase) < 0) return null;
+                    object found = null;
+                    try { found = Sap.SapTarget.SessionOf(w); }
+                    catch (Exception ex) { Log.Warning("UIKit indicate: " + ex.Message); }
+                    if (found == null && Win32Window.IsSapSession(w))
+                        sapProblem = "The fields of this SAP window cannot be read. " + Sap.SapGui.ScriptingHelp;
+                    return found;
+                });
+                return session == null ? null : Sap.SapTarget.At(session, x, y);
+            };
 
             Func<bool> cleanup = () =>
             {
@@ -125,17 +149,16 @@ namespace OpenRPA.UIKit.Designers
                     if (overlay == null || e.Element == null) return;
                     var rect = e.Element.Rectangle;
                     var o = overlay;
-                    if (windowMode || appWindow != 0)
+                    var top = Win32Window.TopLevelAt(e.X, e.Y);
+                    if (appWindow != 0 && !Win32Window.BelongsTo(top, appWindow))
                     {
-                        var top = Win32Window.TopLevelAt(e.X, e.Y);
-                        if (appWindow != 0 && !Win32Window.BelongsTo(top, appWindow))
-                        {
-                            // Outside the application: no outline, it cannot be picked.
-                            GenericTools.RunUI(o, () => { try { o.Visible = false; } catch (Exception) { } });
-                            return;
-                        }
-                        if (windowMode) rect = Win32Window.Bounds(top) ?? rect;
+                        // Outside the application: no outline, it cannot be picked.
+                        GenericTools.RunUI(o, () => { try { o.Visible = false; } catch (Exception) { } });
+                        return;
                     }
+                    if (windowMode) rect = Win32Window.Bounds(top) ?? rect;
+                    var field = sapAt(top, e.X, e.Y);
+                    if (field != null) rect = field.Rectangle;
                     GenericTools.RunUI(o, () => { try { o.Visible = true; o.Bounds = rect; } catch (Exception) { } });
                 }
                 catch (Exception) { }
@@ -144,14 +167,33 @@ namespace OpenRPA.UIKit.Designers
             onAction = (sender, e) =>
             {
                 e.ClickHandled = true;
-                if (appWindow != 0 && !Win32Window.BelongsTo(Win32Window.TopLevelAt(e.X, e.Y), appWindow))
+                var top = Win32Window.TopLevelAt(e.X, e.Y);
+                if (appWindow != 0 && !Win32Window.BelongsTo(top, appWindow))
                 {
                     System.Media.SystemSounds.Beep.Play(); // outside the application: keep indicating
                     return;
                 }
-                if (!cleanup()) return;
                 var selector = e.Selector == null ? null : e.Selector.ToString();
-                var element = e.Element;
+                string image = null;
+                try
+                {
+                    var field = sapAt(top, e.X, e.Y);
+                    if (field != null && !string.IsNullOrEmpty(selector)) selector = Sap.SapTarget.Selector(selector, field);
+                    // Screenshot now, without our outline and before OpenRPA comes back over the application.
+                    var area = field != null ? field.Rectangle : windowMode ? Win32Window.Bounds(top) ?? e.Element.Rectangle : e.Element.Rectangle;
+                    plugin.OnMouseMove -= onMove;
+                    var shown = overlay;
+                    if (shown != null) GenericTools.RunUI(shown, () => { try { shown.Visible = false; } catch (Exception) { } });
+                    System.Threading.Thread.Sleep(100);
+                    image = UIKitHelpers.Capture(area);
+                }
+                catch (Exception ex) { Log.Warning("UIKit indicate: " + ex.Message); }
+                if (!cleanup()) return;
+                if (sapProblem != null && Win32Window.IsSapSession(top))
+                {
+                    GenericTools.RunUI(() => { System.Windows.MessageBox.Show(sapProblem, "UIKit"); done(null); });
+                    return;
+                }
                 string processPath = null;
                 try { if (e.Process != null) processPath = e.Process.MainModule.FileName; } catch (Exception) { }
                 Task.Run(() =>
@@ -165,14 +207,12 @@ namespace OpenRPA.UIKit.Designers
                             if (windowMode)
                             {
                                 result.Selector = UIKitHelpers.WindowPart(selector);
-                                var window = UIKitHelpers.FindWindow(result.Selector, TimeSpan.FromSeconds(2));
-                                result.Image = window != null ? window.ImageString() : (element != null ? element.ImageString() : null);
                             }
                             else
                             {
                                 result.Selector = selector;
-                                result.Image = element != null ? element.ImageString() : null;
                             }
+                            result.Image = image;
                             result.Description = UIKitHelpers.Describe(result.Selector, windowMode);
                         }
                     }
@@ -221,6 +261,16 @@ namespace OpenRPA.UIKit.Designers
         /// <summary>Open OpenRPA's selector window (the UI Explorer equivalent) on the current selector.</summary>
         public static IndicateResult Explore(string selectorJson, bool windowMode)
         {
+            var sapId = windowMode ? null : Sap.SapTarget.IdOf(selectorJson);
+            if (sapId != null)
+            {
+                // OpenRPA's selector window only knows Windows elements; an SAP target is just its id.
+                var id = Microsoft.VisualBasic.Interaction.InputBox("SAP GUI Scripting id of the target:", "SAP target", sapId);
+                if (string.IsNullOrWhiteSpace(id) || id == sapId) return null;
+                var edited = new IndicateResult { Selector = Sap.SapTarget.WithId(selectorJson, id) };
+                edited.Description = UIKitHelpers.Describe(edited.Selector, false);
+                return edited;
+            }
             var selector = new WindowsSelector(string.IsNullOrWhiteSpace(selectorJson) ? "[{Selector: 'Windows'}]" : selectorJson);
             var win = new Interfaces.Selector.SelectorWindow("Windows", selector, null, 1);
             if (win.ShowDialog() != true) return null;

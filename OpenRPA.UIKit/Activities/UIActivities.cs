@@ -54,12 +54,12 @@ namespace OpenRPA.UIKit
 
         protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
-            var element = new UIElement(target.Element);
+            var element = target.Ui;
             OpenRPA.Input.MouseButton button;
             if (!Enum.TryParse(MouseButton ?? "Left", true, out button)) button = OpenRPA.Input.MouseButton.Left;
             bool doubleClick = string.Equals(ClickType, "Double", StringComparison.OrdinalIgnoreCase);
             bool simulate = string.Equals(InputMode, "Simulate", StringComparison.OrdinalIgnoreCase) && !doubleClick;
-            if (!simulate) UIKitHelpers.BringToFront(target.Element);
+            if (!simulate) target.BringToFront();
 
             var modifiers = new System.Collections.Generic.List<VirtualKeyShort>();
             if (!string.IsNullOrWhiteSpace(KeyModifiers) && !string.Equals(KeyModifiers, "None", StringComparison.OrdinalIgnoreCase))
@@ -137,7 +137,7 @@ namespace OpenRPA.UIKit
             {
                 text = (Text == null ? null : Text.Get(context)) ?? "";
             }
-            var element = new UIElement(target.Element);
+            var element = target.Ui;
             var mode = (InputMode ?? "Auto").Trim();
             bool hasKeys = KeyParser.HasKeyTokens(text);
             bool simulate = string.Equals(mode, "Simulate", StringComparison.OrdinalIgnoreCase)
@@ -159,7 +159,7 @@ namespace OpenRPA.UIKit
                 }
             }
 
-            UIKitHelpers.BringToFront(target.Element);
+            target.BringToFront();
             if (ClickBeforeTyping)
             {
                 var rect = element.Rectangle;
@@ -212,7 +212,7 @@ namespace OpenRPA.UIKit
 
         protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
-            var element = new UIElement(target.Element);
+            var element = target.Ui;
             var source = (Source ?? "Auto").Trim();
             string text = null;
             if (!string.Equals(source, "Name", StringComparison.OrdinalIgnoreCase))
@@ -221,7 +221,7 @@ namespace OpenRPA.UIKit
             }
             if (string.IsNullOrEmpty(text) && !string.Equals(source, "Value", StringComparison.OrdinalIgnoreCase))
             {
-                try { text = target.Element.Properties.Name.ValueOrDefault; } catch (Exception) { }
+                try { text = target.Sap != null ? target.Sap.Name : target.Element.Properties.Name.ValueOrDefault; } catch (Exception) { }
             }
             text = text ?? "";
             if (TrimText) text = text.Trim();
@@ -264,8 +264,8 @@ namespace OpenRPA.UIKit
             var steps = KeyParser.ParseShortcut(shortcut);
             if (target != null)
             {
-                UIKitHelpers.BringToFront(target.Element);
-                var element = new UIElement(target.Element);
+                target.BringToFront();
+                var element = target.Ui;
                 if (ClickBeforeTyping)
                 {
                     var rect = element.Rectangle;

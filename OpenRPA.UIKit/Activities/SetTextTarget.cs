@@ -121,11 +121,11 @@ namespace OpenRPA.UIKit
             if (result == null)
                 throw new ElementNotFoundException("Set Text (Target): no element found with the enabled targeting methods within " + timeout);
 
-            var element = new UIElement(result.Element);
+            var element = result.Ui;
             if (string.Equals(InputMode, "Type", StringComparison.OrdinalIgnoreCase))
             {
-                UIKitHelpers.BringToFront(result.Element);
-                result.Element.Focus();
+                result.BringToFront();
+                element.Focus();
                 if (EmptyField)
                 {
                     Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);

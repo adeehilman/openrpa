@@ -63,6 +63,25 @@ namespace OpenRPA.UIKit
             return Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
         }
 
+        /// <summary>Is this an SAP GUI session window (its fields are only visible to SAP GUI Scripting)?</summary>
+        public static bool IsSapSession(long window)
+        {
+            var name = new StringBuilder(64);
+            GetClassName(new IntPtr(window), name, name.Capacity);
+            return name.ToString().StartsWith("SAP_FRONTEND_SESSION", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string ProcessName(long window)
+        {
+            try
+            {
+                int id;
+                GetWindowThreadProcessId(new IntPtr(window), out id);
+                using (var process = System.Diagnostics.Process.GetProcessById(id)) return process.ProcessName;
+            }
+            catch (Exception) { return ""; }
+        }
+
         /// <summary>Bring to the front; restores only when minimized, so a maximized window stays maximized.</summary>
         public static void Activate(long window)
         {

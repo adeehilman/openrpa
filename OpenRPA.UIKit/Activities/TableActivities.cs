@@ -35,10 +35,17 @@ namespace OpenRPA.UIKit
         [DisplayName("Data table")]
         public OutArgument<DataTable> Result { get; set; }
 
+        internal static DataTable Read(ResolveResult target, int maxRows, bool firstRowIsHeader, out string method)
+        {
+            if (target.Sap == null) return TableExtractor.Extract(target.Element, maxRows, firstRowIsHeader, out method);
+            method = "SAP";
+            return new SAPGetTable().Read(target.Sap.Session, target.Sap.RawElement, target.Sap.Id, maxRows, TimeSpan.FromSeconds(120));
+        }
+
         protected override void Run(NativeActivityContext context, ResolveResult target, UIKitAppScope scope)
         {
             string method;
-            var table = TableExtractor.Extract(target.Element, MaxRows == null ? 0 : MaxRows.Get(context), FirstRowIsHeader, out method);
+            var table = Read(target, MaxRows == null ? 0 : MaxRows.Get(context), FirstRowIsHeader, out method);
             if (table.Columns.Count == 0)
                 throw new InvalidOperationException("Extract Table Data: no rows or columns found in " + target.Attributes + ". Indicate the table/grid itself, not a cell.");
             Result.Set(context, table);
@@ -101,16 +108,20 @@ namespace OpenRPA.UIKit
             dynamic session = SapGui.SessionFor(engine, SessionId.Get(context), UIKitAppScope.From(context));
             dynamic obj = SapGui.TryFind(session, id);
             if (obj == null) throw new ArgumentException("SAP Get Table: '" + id + "' not found on the current screen");
+            DataTable table = Read(session, obj, id, max, timeout);
+            Result.Set(context, table);
+            Log.Information(string.Format("SAP Get Table: {0} rows x {1} columns from {2}", table.Rows.Count, table.Columns.Count, id));
+        }
+
+        internal DataTable Read(dynamic session, dynamic obj, string id, int max, TimeSpan timeout)
+        {
             string type = "", subType = "";
             try { type = (string)obj.Type; } catch (Exception) { }
             try { subType = (string)obj.SubType; } catch (Exception) { }
 
-            DataTable table;
-            if (subType == "GridView") table = ReadGrid(obj, max, timeout);
-            else if (type == "GuiTableControl") table = ReadTableControl(session, obj, id, max, timeout);
-            else throw new ArgumentException("SAP Get Table: '" + id + "' is a " + type + (subType == "" ? "" : "/" + subType) + ", not an ALV grid (GuiShell/GridView) or table control (GuiTableControl)");
-            Result.Set(context, table);
-            Log.Information(string.Format("SAP Get Table: {0} rows x {1} columns from {2}", table.Rows.Count, table.Columns.Count, id));
+            if (subType == "GridView") return ReadGrid(obj, max, timeout);
+            if (type == "GuiTableControl") return ReadTableControl(session, obj, id, max, timeout);
+            throw new ArgumentException("SAP Get Table: '" + id + "' is a " + type + (subType == "" ? "" : "/" + subType) + ", not an ALV grid (GuiShell/GridView) or table control (GuiTableControl)");
         }
 
         private DataTable ReadGrid(dynamic grid, int max, TimeSpan timeout)

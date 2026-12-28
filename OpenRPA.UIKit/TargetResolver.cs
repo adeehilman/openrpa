@@ -13,8 +13,20 @@ namespace OpenRPA.UIKit
 {
     public class ResolveResult
     {
+        /// <summary>The Windows element; null when the target was found through SAP GUI Scripting.</summary>
         public AutomationElement Element { get; set; }
-        /// <summary>Strict, Fuzzy or Anchor: which targeting method found the element.</summary>
+        public Sap.SapElement Sap { get; set; }
+
+        /// <summary>The element to read, write and click, whichever way it was found.</summary>
+        public IElement Ui { get { return Sap != null ? (IElement)Sap : new UIElement(Element); } }
+
+        public void BringToFront()
+        {
+            if (Sap != null) OpenRPA.UIKit.Sap.SapGui.Focus(Sap.Session);
+            else UIKitHelpers.BringToFront(Element);
+        }
+
+        /// <summary>Strict, Fuzzy, Anchor or SAP: which targeting method found the element.</summary>
         public string Method { get; set; }
         public double Score { get; set; }
         public ElementAttributes Attributes { get; set; }
@@ -47,6 +59,9 @@ namespace OpenRPA.UIKit
             bool useAnchor, string anchorText, string anchorDirection, TimeSpan timeout, AutomationElement scopeWindow)
         {
             if (string.IsNullOrWhiteSpace(selectorJson)) throw new ArgumentException("Selector is empty");
+            var sapId = Sap.SapTarget.IdOf(selectorJson);
+            if (sapId != null)
+                return Sap.SapTarget.Resolve(sapId, timeout, scopeWindow == null ? null : new UIKitAppScope { Hwnd = UIKitHelpers.Handle(scopeWindow) });
             var items = JArray.Parse(selectorJson);
             if (items.Count < 2) throw new ArgumentException("Selector needs at least a process/window item and a target item");
             var target = ReadAttributes(items.Last as JObject);
@@ -99,7 +114,7 @@ namespace OpenRPA.UIKit
             result.Name = Value(item, "Name");
             result.ControlType = Value(item, "ControlType");
             result.ClassName = Value(item, "ClassName");
-            result.AutomationId = Value(item, "AutomationId");
+            result.AutomationId = Value(item, "AutomationId") ?? Value(item, "SapId");
             return result;
         }
 

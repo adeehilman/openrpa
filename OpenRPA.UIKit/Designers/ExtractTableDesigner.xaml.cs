@@ -37,7 +37,7 @@ namespace OpenRPA.UIKit.Designers
                     var found = TargetResolver.Resolve(selector, strict, fuzzy, threshold, false, null, null, TimeSpan.FromSeconds(5));
                     if (found == null) { Dispatcher.Invoke(() => PreviewStatus.Text = "Table not found"); return; }
                     string method;
-                    var table = TableExtractor.Extract(found.Element, 50, header, out method);
+                    var table = ExtractTableData.Read(found, 50, header, out method);
                     Dispatcher.Invoke(() =>
                     {
                         PreviewStatus.Text = string.Format("{0} rows x {1} columns ({2})", table.Rows.Count, table.Columns.Count, method);

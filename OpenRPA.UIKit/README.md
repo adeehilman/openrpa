@@ -69,6 +69,8 @@ SAP Logon   SAP Logon path, Connection name "PRD - Production"
      └─ Type Into / Click / Get Text / Check App State  (bekerja di jendela SAP itu)
 ```
 
+**Indicate field SAP**: di jendela SAP, indicate memakai SAP GUI Scripting, jadi yang tersorot adalah field-nya (mis. `wnd[0]/usr/ctxtP_FILE`), bukan seluruh layar. Set Text, Type Into, Click, Get Text, Check App State dan Extract Table Data memakai target itu. Fuzzy dan Anchor tidak berlaku karena id SAP sudah pasti.
+
 **SAP Logon** adalah scope seperti di UiPath: membuka SAP Logon dari path-nya bila belum jalan, membuka koneksi sesuai nama di daftar SAP Logon (atau memakai yang sudah terbuka), lalu semua activity di **Do** bekerja di jendela SAP itu. **SAP Login** dan **SAP Call Transaction** otomatis memakai sesi dari scope di atasnya, baik **SAP Logon** maupun **Use Application/Browser** yang menunjuk jendela SAP, jadi Session id tidak perlu diisi.
 
 Memakai SAP GUI Scripting langsung (tanpa SAP bridge OpenRPA). Syarat: scripting aktif di SAP GUI (*Options → Accessibility & Scripting → Scripting*) dan di server SAP (`sapgui/user_scripting = TRUE`, minta Basis).
@@ -91,7 +93,8 @@ Properti umum: `Timeout`, `Continue on error`, `Delay before` (200 ms), `Delay a
 
 ## Batasan saat ini
 
-- Hanya aplikasi desktop Windows (UI Automation), termasuk SAP GUI dan browser lewat UIA. Selector browser lewat ekstensi (NM) dan SAP Scripting belum dipakai oleh activity ini.
+- Aplikasi desktop Windows dan browser lewat UI Automation; field SAP GUI lewat SAP GUI Scripting. Selector browser lewat ekstensi (NM) belum dipakai oleh activity ini.
+- SAP: grid ALV di-indicate sebagai satu grid (untuk Extract Table Data), belum per sel atau per tombol toolbar grid.
 - Belum ada Object Repository (fase berikutnya).
 - Toolbox OpenRPA mengelompokkan per assembly, jadi semuanya ada di kategori **OpenRPA.UIKit**.
 

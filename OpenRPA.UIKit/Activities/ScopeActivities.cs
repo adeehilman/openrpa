@@ -254,7 +254,7 @@ namespace OpenRPA.UIKit
             Log.Information("Check App State: target " + UIKitHelpers.Describe(settings.Selector, false) + (found != null ? " appeared (" + found.Method + ")" : " did not appear"));
             if (found != null)
             {
-                Element.Set(context, new UIElement(found.Element));
+                Element.Set(context, found.Ui);
                 if (TargetAppears != null) context.ScheduleActivity(TargetAppears);
             }
             else if (TargetDoesNotAppear != null)

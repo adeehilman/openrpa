@@ -206,6 +206,17 @@ namespace OpenRPA.UIKit
             return 0;
         }
 
+        /// <summary>Screenshot of a screen area with a small margin, as OpenRPA stores previews.</summary>
+        public static string Capture(System.Drawing.Rectangle area)
+        {
+            area.Inflate(5, 5);
+            using (var image = Interfaces.Image.Util.Screenshot(Math.Max(0, area.X), Math.Max(0, area.Y), area.Width, area.Height,
+                Interfaces.Image.Util.ActivityPreviewImageWidth, Interfaces.Image.Util.ActivityPreviewImageHeight))
+            {
+                return Interfaces.Image.Util.Bitmap2Base64(image);
+            }
+        }
+
         public static void Delay(TimeSpan delay)
         {
             if (delay > TimeSpan.Zero) System.Threading.Thread.Sleep(delay);

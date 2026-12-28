@@ -183,7 +183,7 @@ namespace OpenRPA.UIKit.Designers
                         var found = TargetResolver.Resolve(selector, strict, fuzzy, threshold, false, null, null, TimeSpan.FromSeconds(3), window);
                         if (found != null)
                         {
-                            new UIElement(found.Element).Highlight(false, System.Drawing.Color.Red, TimeSpan.FromSeconds(1));
+                            found.Ui.Highlight(false, System.Drawing.Color.Red, TimeSpan.FromSeconds(1));
                             message = string.Format("Found with {0} selector (score {1:0.00})", found.Method, found.Score);
                         }
                         else message = "Target not found";
